@@ -1,0 +1,14 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "Auth": {
+    "ClientId": "<client-id>",
+    "Authority": "https://login.microsoftonline.com/consumers",
+    "Audience": "api://<client-id>",
+    "AllowedObjectIds": [ "<your-oid>" ]
+  }
+}

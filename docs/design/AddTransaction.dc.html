@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Ledger · Add transaction</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.pl{--bg:#ffffff;--fg:#09090b;--card:#ffffff;--muted:#f4f4f5;--mfg:#71717a;--border:#e4e4e7;--primary:#18181b;--pfg:#fafafa;--inc:#2563eb;--exp:#e11d48;font-family:Geist,system-ui,sans-serif;color:var(--fg)}
+.pl-dark{--bg:#09090b;--fg:#fafafa;--card:#18181b;--muted:#27272a;--mfg:#a1a1aa;--border:#27272a;--primary:#fafafa;--pfg:#18181b;--inc:#60a5fa;--exp:#fb7185;color-scheme:dark}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="position: relative; width: 100%; min-height: 980px; overflow: hidden">
+  <dc-import name="Transactions" theme="{{theme}}" hint-size="100%,980px"></dc-import>
+  <a href="Transactions.dc.html" aria-label="Close" style="position: absolute; inset: 0; background: rgba(0,0,0,.5)"></a>
+
+  <aside role="dialog" aria-label="New transaction" style="position: absolute; top: 0; right: 0; bottom: 0; width: 440px; max-width: 100%; box-sizing: border-box; background: var(--bg); border-left: 1px solid var(--border); box-shadow: -10px 0 30px rgba(0,0,0,.15); display: flex; flex-direction: column">
+    <div style="padding: 20px 24px 16px; display: flex; align-items: flex-start; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px; flex: 1">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">New transaction</h2>
+        <p style="margin: 0; font-size: 13px; color: var(--mfg)">Last used account and category are preselected.</p>
+      </div>
+      <a href="Transactions.dc.html" aria-label="Close" style="width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--mfg)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </a>
+    </div>
+
+    <div style="flex: 1; overflow: auto; padding: 0 24px 20px; display: flex; flex-direction: column; gap: 18px">
+      <div role="radiogroup" aria-label="Type" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--muted); border-radius: 8px; padding: 3px; gap: 2px">
+        <sc-for list="{{types}}" as="ty" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{ty.on}}" onClick="{{ty.pick}}" style="height: 32px; border: 0; border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer; background: {{ty.bg}}; color: {{ty.fg}}; font-weight: {{ty.weight}}; box-shadow: {{ty.shadow}}">{{ty.label}}</button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="amt" style="font-size: 13px; font-weight: 500">Amount</label>
+        <div style="display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px; border: 2px solid var(--fg); border-radius: 10px">
+          <span style="font-size: 24px; color: var(--mfg)">฿</span>
+          <input id="amt" value="120.00" inputmode="decimal" class="num" style="border: 0; outline: 0; background: transparent; color: {{amtColor}}; font: inherit; font-size: 30px; font-weight: 600; width: 100%">
+        </div>
+      </div>
+
+      <sc-if value="{{isTransfer}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">From</span><span style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; font-size: 14px">KBank · Bank</span></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">To</span><span style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; font-size: 14px">TrueMoney · E-Wallet</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 500">Fee <span style="color: var(--mfg); font-weight: 400">(optional, saved as Fees &amp; Charges on KBank)</span></span>
+          <span class="num" style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; font-size: 14px; color: var(--mfg)">฿ 0.00</span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{notTransfer}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 500">Category</span><span style="font-size: 13px; color: var(--mfg)">All categories ›</span></div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+              <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height: 64px; border-radius: 10px; border: {{c.border}}; background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0 4px">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.color}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg>
+                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{{c.name}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 500">Account</span>
+          <span style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 14px">KBank <span style="font-size: 12px; color: var(--mfg)">Bank · ฿53,140.00</span></span>
+        </div>
+      </sc-if>
+
+      <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">Date</span><span class="num" style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--mfg)"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>Mon, 7 Dec 2026</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">Time</span><span class="num" style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; font-size: 14px">12:34</span></div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="note" style="font-size: 13px; font-weight: 500">Note</label>
+        <input id="note" value="Khao man gai" maxlength="200" style="height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--fg); font: inherit; font-size: 14px">
+      </div>
+    </div>
+
+    <div style="padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center">
+      <a href="Transactions.dc.html" style="height: 38px; padding: 0 16px; border-radius: 8px; background: var(--primary); color: var(--pfg); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">Save <span style="font-size: 11px; opacity: .7; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px">Ctrl ↵</span></a>
+      <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Save &amp; add another</button>
+      <a href="Transactions.dc.html" style="margin-left: auto; font-size: 14px; color: var(--mfg)">Cancel</a>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this;
+    var st = this.state || {};
+    var t = this.props.theme || 'light';
+    var dark = t === 'dark';
+    var type = st.type || 'Expense';
+    var cat = st.cat || 'Food & Drink';
+    var types = ['Expense', 'Income', 'Transfer'].map(function (k) {
+      var on = k === type;
+      return { label: k, on: on, bg: on ? 'var(--card)' : 'transparent', fg: on ? 'var(--fg)' : 'var(--mfg)', weight: on ? 600 : 400,
+        shadow: on ? '0 1px 2px rgba(0,0,0,.12)' : 'none', pick: function () { self.setState({ type: k, cat: k === 'Income' ? 'Salary' : 'Food & Drink' }); } };
+    });
+    var exp = [
+      ['Food & Drink', dark ? '#fb923c' : '#ea580c', 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7'],
+      ['Transport', dark ? '#38bdf8' : '#0284c7', 'M8 6v6M16 6v6M3 12h18M6 18h12a2 2 0 0 0 2-2V6a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a2 2 0 0 0 2 2zM7 18v3M17 18v3'],
+      ['Groceries', dark ? '#a3e635' : '#4d7c0f', 'M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.5L21 8H6M10 21h.01M17 21h.01'],
+      ['Shopping', dark ? '#f472b6' : '#db2777', 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0'],
+      ['Bills', dark ? '#facc15' : '#a16207', 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM16 8H8M16 12H8M13 16H8'],
+      ['Health', dark ? '#f87171' : '#dc2626', 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z'],
+      ['Social', dark ? '#c084fc' : '#9333ea', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'],
+      ['Subscriptions', dark ? '#2dd4bf' : '#0f766e', 'm17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3']
+    ];
+    var inc = [
+      ['Salary', dark ? '#60a5fa' : '#2563eb', 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z'],
+      ['Bonus', dark ? '#60a5fa' : '#2563eb', 'M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8.2 13.9 7 23l5-3 5 3-1.2-9.1'],
+      ['Freelance', dark ? '#60a5fa' : '#2563eb', 'M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.3 2.6A1 1 0 0 1 20.4 20H3.6a1 1 0 0 1-.9-1.4L4 16'],
+      ['Interest', dark ? '#60a5fa' : '#2563eb', 'M3 3v18h18M7 14l4-4 4 4 5-5'],
+      ['Refund', dark ? '#60a5fa' : '#2563eb', 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5'],
+      ['Gift Received', dark ? '#60a5fa' : '#2563eb', 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z'],
+      ['Other Income', dark ? '#60a5fa' : '#2563eb', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 12h8M12 8v8']
+    ];
+    var list = type === 'Income' ? inc : exp;
+    var cats = list.map(function (c) {
+      var on = c[0] === cat;
+      return { name: c[0], color: c[1], d: c[2], on: on, border: on ? '2px solid var(--fg)' : '1px solid var(--border)',
+        pick: function () { self.setState({ cat: c[0] }); } };
+    });
+    return {
+      theme: t,
+      rootClass: dark ? 'pl pl-dark' : 'pl',
+      types: types, cats: cats,
+      isTransfer: type === 'Transfer', notTransfer: type !== 'Transfer',
+      amtColor: type === 'Income' ? 'var(--inc)' : type === 'Expense' ? 'var(--exp)' : 'var(--fg)'
+    };
+  }
+}
+</script>
+</body>
+</html>

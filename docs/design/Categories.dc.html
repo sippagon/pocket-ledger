@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Ledger · Categories</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.pl{--bg:#ffffff;--fg:#09090b;--card:#ffffff;--muted:#f4f4f5;--mfg:#71717a;--border:#e4e4e7;--primary:#18181b;--pfg:#fafafa;--side:#fafafa;--accent:#f4f4f5;--sfg:#3f3f46;--dest:#dc2626;font-family:Geist,system-ui,sans-serif;color:var(--fg)}
+.pl-dark{--bg:#09090b;--fg:#fafafa;--card:#18181b;--muted:#27272a;--mfg:#a1a1aa;--border:#27272a;--primary:#fafafa;--pfg:#18181b;--side:#18181b;--accent:#27272a;--sfg:#d4d4d8;--dest:#f87171;color-scheme:dark}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="min-height: 980px; width: 100%; background: var(--bg); display: flex; flex-wrap: wrap">
+  <div style="flex: 0 0 256px; background: var(--side); min-height: 980px">
+    <dc-import name="Sidebar" active="categories" theme="{{theme}}" on-theme="{{setTheme}}" hint-size="256px,980px"></dc-import>
+  </div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; box-sizing: border-box; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; padding: 0 24px">
+      <button type="button" aria-label="Toggle sidebar" style="width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path></svg></button>
+      <span style="width: 1px; height: 16px; background: var(--border)"></span>
+      <h1 style="margin: 0; font-size: 15px; font-weight: 600">Categories</h1>
+      <span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--muted); color: var(--mfg)">Master data</span>
+      <div style="margin-left: auto">
+        <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--primary); color: var(--pfg); display: flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>New category</button>
+      </div>
+    </header>
+
+    <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px; max-width: 1120px; width: 100%; box-sizing: border-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+        <div role="tablist" style="display: inline-flex; background: var(--muted); border-radius: 8px; padding: 3px; gap: 2px">
+          <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="2">
+            <button type="button" role="tab" aria-selected="{{tb.on}}" onClick="{{tb.pick}}" style="height: 30px; padding: 0 14px; border: 0; border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer; background: {{tb.bg}}; color: {{tb.fg}}; font-weight: {{tb.weight}}">{{tb.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <label style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; width: 220px; box-sizing: border-box; color: var(--mfg)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input placeholder="Filter categories…" aria-label="Filter categories" style="border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 14px; width: 100%">
+          </label>
+          <span style="display: flex; align-items: center; gap: 8px; font-size: 14px">
+            <span aria-hidden="true" style="width: 32px; height: 18px; border-radius: 999px; background: var(--primary); position: relative; display: inline-block"><span style="position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 999px; background: var(--pfg)"></span></span>
+            Show archived
+          </span>
+        </div>
+      </div>
+
+      <div style="border: 1px solid var(--border); border-radius: 12px; background: var(--card); position: relative">
+        <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 120px 140px 100px 32px; gap: 12px; padding: 10px 16px; font-size: 13px; color: var(--mfg); border-bottom: 1px solid var(--border)">
+          <span></span><span>Category</span><span style="text-align: right">Transactions</span><span style="text-align: right">This month</span><span>Status</span><span></span>
+        </div>
+        <sc-for list="{{rows}}" as="c" hint-placeholder-count="12">
+          <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 120px 140px 100px 32px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--border); margin-top: -1px; opacity: {{c.opacity}}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-label="Drag to reorder" role="img" style="color: var(--mfg)"><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="6" r="1.5"></circle><circle cx="9" cy="12" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle><circle cx="9" cy="18" r="1.5"></circle><circle cx="15" cy="18" r="1.5"></circle></svg>
+            <span style="display: flex; align-items: center; gap: 10px; min-width: 0">
+              <span style="width: 30px; height: 30px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; background: {{c.chipBg}}; color: {{c.color}}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg>
+              </span>
+              <span style="font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+              <sc-if value="{{c.system}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); color: var(--mfg)">System</span></sc-if>
+            </span>
+            <span class="num" style="font-size: 14px; text-align: right">{{c.count}}</span>
+            <span class="num" style="font-size: 14px; text-align: right">{{c.month}}</span>
+            <span style="font-size: 12px; font-weight: 500; justify-self: start; padding: 2px 8px; border-radius: 6px; background: {{c.statusBg}}; color: {{c.statusFg}}">{{c.status}}</span>
+            <button type="button" aria-label="Category actions" onClick="{{c.toggle}}" style="width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--mfg); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button>
+          </div>
+          <sc-if value="{{c.menu}}" hint-placeholder-val="{{ false }}">
+            <div style="position: relative; height: 0">
+              <div role="menu" style="position: absolute; right: 16px; top: -6px; width: 220px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; z-index: 5; display: flex; flex-direction: column; gap: 2px">
+                <span role="menuitem" style="padding: 8px; border-radius: 6px; font-size: 13px; background: var(--muted)">Edit name, icon &amp; color</span>
+                <span role="menuitem" style="padding: 8px; border-radius: 6px; font-size: 13px">Merge into…</span>
+                <span role="menuitem" style="padding: 8px; border-radius: 6px; font-size: 13px">Archive</span>
+                <span style="height: 1px; background: var(--border); margin: 2px -6px"></span>
+                <span role="menuitem" aria-disabled="true" style="padding: 8px; border-radius: 6px; font-size: 13px; color: var(--mfg); display: flex; flex-direction: column; gap: 2px">Delete<span style="font-size: 12px">In use by {{c.count}} transactions. Archive or merge instead.</span></span>
+              </div>
+            </div>
+          </sc-if>
+        </sc-for>
+        <div style="padding: 10px 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--mfg); display: flex; justify-content: space-between">
+          <span>{{footer}}</span>
+          <span>Drag ⋮⋮ to reorder · order is used in the add-transaction grid</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this;
+    var st = this.state || {};
+    var t = st.theme || this.props.theme || 'light';
+    var dark = t === 'dark';
+    var tab = st.tab || 'expense';
+    var menuFor = st.menuFor !== undefined ? st.menuFor : 'Transport';
+    var P = {
+      food: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7',
+      cart: 'M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.5L21 8H6M10 21h.01M17 21h.01',
+      bus: 'M8 6v6M16 6v6M3 12h18M6 18h12a2 2 0 0 0 2-2V6a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a2 2 0 0 0 2 2zM7 18v3M17 18v3',
+      fuel: 'M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5',
+      bag: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0',
+      bill: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM16 8H8M16 12H8M13 16H8',
+      home: 'm3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10',
+      phone: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
+      sub: 'm17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
+      health: 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z',
+      users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+      fee: 'M12 2 3 7v6c0 5 4 8 9 9 5-1 9-4 9-9V7zM9 15l6-6M9.5 9.5h.01M14.5 14.5h.01',
+      scale: 'm16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1zM2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1zM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2',
+      coffee: 'M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1',
+      brief: 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+      award: 'M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8.2 13.9 7 23l5-3 5 3-1.2-9.1',
+      laptop: 'M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.3 2.6A1 1 0 0 1 20.4 20H3.6a1 1 0 0 1-.9-1.4L4 16',
+      chart: 'M3 3v18h18M7 14l4-4 4 4 5-5',
+      undo: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
+      gift: 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
+      plus: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 12h8M12 8v8'
+    };
+    var C = { orange: ['#ea580c','#fb923c'], lime: ['#4d7c0f','#a3e635'], sky: ['#0284c7','#38bdf8'], stone: ['#57534e','#d6d3d1'], pink: ['#db2777','#f472b6'],
+      amber: ['#a16207','#facc15'], indigo: ['#4f46e5','#a5b4fc'], teal: ['#0f766e','#2dd4bf'], red: ['#dc2626','#f87171'], purple: ['#9333ea','#c084fc'],
+      zinc: ['#71717a','#a1a1aa'], blue: ['#2563eb','#60a5fa'] };
+    function r(name, icon, color, count, month, system, archived) {
+      var col = C[color][dark ? 1 : 0];
+      return { name: name, d: P[icon], color: col, chipBg: col + (dark ? '33' : '1a'), count: count, month: month, system: !!system,
+        status: archived ? 'Archived' : 'Active', statusBg: archived ? 'var(--muted)' : 'transparent', statusFg: archived ? 'var(--mfg)' : 'var(--fg)',
+        opacity: archived ? 0.6 : 1, menu: name === menuFor,
+        toggle: function () { self.setState({ menuFor: menuFor === name ? null : name }); } };
+    }
+    var expense = [
+      r('Food & Drink', 'food', 'orange', '412', '฿6,240.00'),
+      r('Groceries', 'cart', 'lime', '96', '฿2,980.00'),
+      r('Transport', 'bus', 'sky', '388', '฿2,150.00'),
+      r('Fuel & Car', 'fuel', 'stone', '41', '฿0.00'),
+      r('Shopping', 'bag', 'pink', '120', '฿3,120.00'),
+      r('Bills & Utilities', 'bill', 'amber', '70', '฿1,860.00'),
+      r('Rent & Housing', 'home', 'indigo', '36', '฿0.00'),
+      r('Phone & Internet', 'phone', 'teal', '36', '฿599.00'),
+      r('Subscriptions', 'sub', 'teal', '88', '฿446.00'),
+      r('Health & Medical', 'health', 'red', '22', '฿0.00'),
+      r('Social & Dining Out', 'users', 'purple', '64', '฿1,000.00'),
+      r('Fees & Charges', 'fee', 'zinc', '19', '฿25.00', true),
+      r('Balance Adjustment', 'scale', 'zinc', '3', '฿0.00', true),
+      r('Coffee (merged into Food & Drink)', 'coffee', 'orange', '0', '฿0.00', false, true)
+    ];
+    var income = [
+      r('Salary', 'brief', 'blue', '36', '฿45,000.00'),
+      r('Bonus', 'award', 'blue', '6', '฿0.00'),
+      r('Freelance / Side income', 'laptop', 'blue', '14', '฿0.00'),
+      r('Interest & Dividends', 'chart', 'blue', '24', '฿0.00'),
+      r('Refund & Cashback', 'undo', 'blue', '18', '฿0.00'),
+      r('Gift Received', 'gift', 'blue', '5', '฿0.00'),
+      r('Other Income', 'plus', 'blue', '3', '฿0.00'),
+      r('Balance Adjustment', 'scale', 'zinc', '2', '฿0.00', true)
+    ];
+    var tabs = [['expense', 'Expense · 21'], ['income', 'Income · 8']].map(function (x) {
+      var on = x[0] === tab;
+      return { label: x[1], on: on, bg: on ? 'var(--card)' : 'transparent', fg: on ? 'var(--fg)' : 'var(--mfg)', weight: on ? 500 : 400,
+        pick: function () { self.setState({ tab: x[0] }); } };
+    });
+    return {
+      theme: t,
+      rootClass: dark ? 'pl pl-dark' : 'pl',
+      setTheme: function (k) { self.setState({ theme: k === 'system' ? 'light' : k }); },
+      tabs: tabs,
+      rows: tab === 'income' ? income : expense,
+      footer: tab === 'income' ? '8 categories · 1 system' : 'Showing 14 of 22 · 2 system · 1 archived'
+    };
+  }
+}
+</script>
+</body>
+</html>
