@@ -61,7 +61,9 @@ After changing entities or `PocketLedgerDbContext`:
 dotnet ef migrations add <Name> --project backend/src/PocketLedger.Infrastructure --startup-project backend/src/PocketLedger.Api --output-dir Migrations
 ```
 
-Migrations are applied at API startup by the `MigrateDatabase` hosted service.
+Migrations are applied at API startup by the `MigrateDatabase` hosted service. A migration that has
+reached any database (yours included) is frozen: change the schema with a new migration rather than
+regenerating it, which would drop local data.
 
 ## Conventions
 
@@ -80,12 +82,18 @@ Migrations are applied at API startup by the `MigrateDatabase` hosted service.
 - **Balances** have one implementation: `Balances.EffectsAsync` (one grouped query, §5.4). Never store a
   balance; anything that needs one calls it.
 - **Transactions** are created with a client-generated `Id` (a retried POST returns the stored row) and
-  updated or deleted with `If-Match: "<version>"` (stale → 412). Delete moves to Trash; a transfer's fee
+  updated or deleted with `If-Match: "<version>"` (missing → 428, stale → 412). Delete moves to Trash; a transfer's fee
   is a linked expense that is saved, trashed and restored with it.
 - **Dates** are ledger-local (Asia/Bangkok): `LedgerClock` on the server, `ledgerNow()` in `lib/period.ts`.
   Month periods follow `MonthStartDay` in both `Period.cs` and `lib/period.ts`; keep them in step.
+- **Mirrored code.** These pairs must change together, each covered by tests on its side:
+  `Period.cs` ↔ `lib/period.ts` (month periods), `CategoryCatalog.cs` ↔ `lib/categories.ts` (icons, palette).
 - **UI** uses shadcn/ui components and the design tokens in `frontend/src/index.css` (spec
-  Appendix A). Money colors: `text-income`, `text-expense`, `text-positive`, `text-negative`.
+  Appendix A). Money colors: `text-income`, `text-expense`, `text-positive`, `text-negative`; amounts
+  always carry a sign or label too. Add components with `npx shadcn@latest add <name>`, piping `yes n`
+  so it keeps existing files instead of stopping at the overwrite prompt.
+- **Server state** goes through TanStack Query hooks in `lib/api/`. Every mutation refetches the active
+  queries (the `MutationCache` in `App.tsx`), so hooks add no invalidation of their own.
 
 ## Troubleshooting
 
