@@ -1,56 +1,143 @@
 # Pocket Ledger
 
-A personal finance web app for logging income, expenses and transfers, tracking account balances and
-net worth, and reviewing spending by category. Built to replace Realbyte *Money Manager*, with your
-data in your own Azure SQL database. Runs on Azure free tiers.
+A personal finance app for logging income, expenses and transfers, and seeing where the money goes.
 
-- **Spec:** [docs/Pocket-Ledger-Spec.md](docs/Pocket-Ledger-Spec.md), the source of truth
-- **UI design boards:** [docs/design/](docs/design/)
-- **Local setup, tests, migrations:** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-- **Azure deployment:** [infra/README.md](infra/README.md)
+It replaces Realbyte *Money Manager*: the same daily-ledger habit, but with the data in **your own
+database**, balances that follow one written formula, and an import that never overwrites what you
+already have. Sign-in uses **Microsoft Entra ID** with a personal Microsoft account, and the API only
+answers allow-listed object IDs. It runs on Azure free tiers: Static Web Apps, App Service and Azure SQL.
+
+## What it does
+
+### Transactions (home)
+
+- **Expense, Income and Transfer**, each with date, time, amount, account, category and a short note.
+- **Transfer fees** become a linked *Fees & Charges* expense that is saved, deleted and restored with the
+  transfer.
+- **Daily list** grouped by day with income and expense totals per day. Today is expanded, other days are
+  collapsed, and you can **Expand all / Collapse all**.
+- **Month switcher** (‹ December 2026 ›) and **Income · Expense · Net** cards. Net excludes transfers.
+- **Filters:** note search, type and account.
+- **Row menu:** Edit, Duplicate to today, Delete (to Trash, with **Undo**).
+- **Add / edit panel:** a large amount field and a category grid with search. Accounts show their
+  balances. Your last-used account and category are preselected. **Save & add another** keeps type,
+  account and date.
+- **Instant saves:** new entries appear at once with a syncing dot. A slow, cold database shows a
+  "Waking up…" notice.
+- **Shortcuts:** `N` new · `/` search · `←` `→` month · `Ctrl+Enter` save.
+
+### Accounts
+
+- **Bank, Credit Card and E-Wallet.** Balances are computed from transactions and never stored.
+- **Assets, Liabilities and Net worth** at the top, with a total for each account type.
+- **Credit cards** show amount owed, credit used and available credit, or a credit balance after a refund.
+- Archive (with a warning if money is left), unarchive, or delete while unused.
+
+### Categories
+
+- Separate **Expense** and **Income** lists, with **29 defaults** created at your first sign-in.
+- Add and rename, pick an icon and color, and **drag to reorder** (the order feeds the add panel's grid).
+- **Merge** one category into another, **archive**, or delete while unused. The two system categories
+  (*Fees & Charges* and *Balance Adjustment*) can't be archived or deleted.
+
+Light, dark and system themes. The sidebar collapses to icons.
 
 ## Stack
 
-| Part | Tech |
+| Layer | Tech |
 |---|---|
-| Frontend | Vite, React 19, TypeScript, Tailwind v4, shadcn/ui (Radix), TanStack Query, React Router |
+| Frontend | Vite, React 19, TypeScript, Tailwind v4, shadcn/ui (Radix), TanStack Query, React Router, decimal.js |
+| Backend | ASP.NET Core 10 (controllers), EF Core 10 |
+| Data | SQL Server: LocalDB in development, Azure SQL (free offer, serverless) in production |
 | Auth | Microsoft Entra ID (personal accounts) via MSAL redirect; API allow-list on the token `oid` |
-| API | ASP.NET Core 10 (controllers), EF Core 10, SQL Server / Azure SQL |
-| Hosting | Static Web Apps Free (frontend), App Service F1 (API), Azure SQL free offer |
+| Tests | xUnit against a real SQL Server, Vitest |
 | CI/CD | GitHub Actions (`backend.yml`, `frontend.yml`), Bicep |
 
 ## Repository layout
 
-```
+```text
 backend/
   src/PocketLedger.Api/            controllers, auth, error mapping, Program.cs
   src/PocketLedger.Core/           services: accounts, categories, transactions, balances
-  src/PocketLedger.Domain/         entities, catalogs, period rule
+  src/PocketLedger.Domain/         entities, category catalog, month period rule
   src/PocketLedger.Infrastructure/ EF Core DbContext, migrations
-  tests/PocketLedger.Api.Tests/    xUnit integration tests (real SQL Server)
-frontend/                          Vite app (src/lib/auth, src/lib/api, src/components, src/pages)
-infra/                             Bicep + deployment guide
+  tests/PocketLedger.Api.Tests/    integration tests (one throwaway database per test class)
+frontend/                          Vite app: src/lib (auth, api, money, period), src/components, src/pages
+infra/                             Bicep template and deployment guide
 docs/                              spec, design boards, development guide
 ```
 
-## What works today
+## Run locally
 
-- **Sign-in** with a personal Microsoft account; only allow-listed accounts reach the API.
-- **Transactions:** add, edit, duplicate and delete (with Undo) expenses, income and transfers, including
-  transfer fees. Daily list grouped by day with totals, month switcher, search and filters, and keyboard
-  shortcuts (`N` new, `/` search, `←`/`→` month).
-- **Accounts:** bank, credit card and e-wallet, with balances computed from transactions, credit usage,
-  assets, liabilities and net worth. Archive, or delete while unused.
-- **Categories:** 29 defaults on first sign-in; add, edit, reorder by drag, merge, archive, delete while unused.
-- **Light, dark and system themes.**
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0),
+[Node.js 22+](https://nodejs.org/), and SQL Server LocalDB (`sqllocaldb info` should list
+`MSSQLLocalDB`).
+
+### First-time setup
+
+```powershell
+Copy-Item backend/src/PocketLedger.Api/appsettings.Development.json.example backend/src/PocketLedger.Api/appsettings.Development.json
+Copy-Item frontend/.env.example frontend/.env.development
+dotnet tool restore --tool-manifest backend/dotnet-tools.json
+npm --prefix frontend install
+```
+
+Fill in the Entra client ID and your token `oid` in both copied files. Both are gitignored, and
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) explains which ID goes where.
+
+### Start
+
+```powershell
+dotnet run --project backend/src/PocketLedger.Api --launch-profile http
+```
+
+```powershell
+npm --prefix frontend run dev
+```
+
+- UI: http://localhost:5173 (Vite proxies `/api` to the API)
+- API: http://localhost:5221, with the OpenAPI document at `/openapi/v1.json`
+
+The API creates and migrates the `PocketLedger` database on startup.
+
+### Tests
+
+```powershell
+dotnet test backend/PocketLedger.slnx
+```
+
+```powershell
+npm --prefix frontend test
+```
+
+The API tests run against LocalDB. Set `POCKETLEDGER_TEST_SQL` to use another SQL Server; CI uses a
+container.
+
+## Deploy
+
+Pushes to `main` run two GitHub Actions workflows, `backend.yml` and `frontend.yml`. Each builds and
+tests its app, then deploys it: the API to App Service and the SPA to Static Web Apps. Each deploy step
+runs only once its repository variables are set (`AZURE_WEBAPP_NAME`, `VITE_API_BASE_URL`). The Azure
+resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](infra/README.md).
 
 ## Status
 
-| Milestone | Scope | State |
-|---|---|---|
-| M0 | MSAL sign-in, allow-listed API | Done |
-| M1 | Database + migrations, app shell, theme, CI, Bicep | Done |
-| M2 | Accounts, categories (master data) | Done |
-| M3 | Transactions, daily view, balances | Done |
-| M4 | Calendar, monthly, stats, settings | Next |
-| M5 | Money Manager import, export | |
+**Done:** M0 sign-in and allow-list · M1 database, app shell, theme, CI and infra · M2 accounts and
+categories · M3 transactions, balances and the daily view.
+
+**Open:**
+- **M4:** Calendar and Monthly tabs, Stats (category donut with drill-down), Settings.
+- **M5:** Money Manager `.xlsx` import (merge, replace a date range, replace all, undo) and CSV/XLSX export.
+
+Milestone scope is in spec §15.
+
+## Documentation
+
+| Doc | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Working rules for coding agents: where decisions live, milestone loop, guardrails |
+| [docs/Pocket-Ledger-Spec.md](docs/Pocket-Ledger-Spec.md) | Product spec and source of truth: domain rules, API, screens, design tokens |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, run and test, migrations, code conventions, troubleshooting |
+| [docs/design/](docs/design/) | UI design boards (desktop, light and dark) |
+| [infra/README.md](infra/README.md) | Azure resources and first deployment |
+| [frontend/README.md](frontend/README.md) | Pointer for the frontend folder |
