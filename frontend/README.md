@@ -1,32 +1,15 @@
-# React + TypeScript + Vite
+# Pocket Ledger: frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Vite + React 19 + TypeScript + shadcn/ui. Setup, scripts and conventions are in
+[../docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md).
 
-Currently, two official plugins are available:
+| Script | What it does |
+|---|---|
+| `npm run dev` | Dev server on http://localhost:5173 (proxies `/api` to the API on :5221) |
+| `npm test` | Vitest unit tests |
+| `npm run lint` | oxlint |
+| `npm run build` | Type-check and production build to `dist/` |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Key folders: `src/lib/auth` (MSAL), `src/lib/api` (fetch client, queries), `src/components/ui`
+(generated shadcn components; regenerate rather than hand-edit, except `sonner.tsx`, which uses the
+app's theme provider), `src/pages`.

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { LogOutIcon, ShieldXIcon } from 'lucide-react'
 import { AuthLayout } from '@/components/auth/AuthLayout'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { UserIdentity } from '@/components/UserIdentity'
 import { Button } from '@/components/ui/button'
 import { getAccount, signIn, signOut } from '@/lib/auth/msal'
-import { initials } from '@/lib/utils'
 
 export function AccessDeniedPage() {
   const account = getAccount()
@@ -27,14 +26,8 @@ export function AccessDeniedPage() {
         <p className="text-sm text-muted-foreground">You're signed in, but this account isn't on the allow-list.</p>
       </div>
 
-      <div className="flex items-center gap-3 rounded-lg border px-3.5 py-3">
-        <Avatar>
-          <AvatarFallback>{initials(account?.name)}</AvatarFallback>
-        </Avatar>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-sm font-medium">{account?.name}</span>
-          <span className="truncate text-[13px] text-muted-foreground">{account?.username}</span>
-        </div>
+      <div className="flex rounded-lg border px-3.5 py-3">
+        <UserIdentity name={account?.name} email={account?.username} />
       </div>
 
       <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-3">

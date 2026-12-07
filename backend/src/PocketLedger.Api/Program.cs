@@ -1,9 +1,16 @@
+using System.Text.Json.Serialization;
 using PocketLedger.Api.Auth;
+using PocketLedger.Domain;
+using PocketLedger.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddPocketLedgerAuth(builder.Configuration);
-builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddPocketLedgerInfrastructure(builder.Configuration);
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 

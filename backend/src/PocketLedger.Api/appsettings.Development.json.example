@@ -1,4 +1,7 @@
 {
+  "ConnectionStrings": {
+    "PocketLedger": "Server=(localdb)\\MSSQLLocalDB;Database=PocketLedger;Trusted_Connection=True;TrustServerCertificate=True"
+  },
   "Logging": {
     "LogLevel": {
       "Default": "Information",
@@ -12,3 +15,6 @@
     "AllowedObjectIds": [ "<your-oid>" ]
   }
 }
+
+
+

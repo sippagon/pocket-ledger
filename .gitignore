@@ -1,22 +1,37 @@
-# .NET
+# --- Secrets & local config (examples are committed instead) ---
+appsettings.Development.json
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# --- .NET ---
 bin/
 obj/
 *.user
 .vs/
 TestResults/
-appsettings.Development.json
+*.trx
+coverage*.xml
 
-# Node
+# --- Node / Vite ---
 node_modules/
 dist/
-.env.development
-.env.local
-.env.*.local
+*.local
 playwright-report/
 test-results/
+*.tsbuildinfo
 
-# OS / editors
+# --- Infra (compiled Bicep) ---
+infra/*.json
+
+# --- Logs ---
+*.log
+
+# --- OS / editors ---
 .DS_Store
 Thumbs.db
+.idea/
 .vscode/*
 !.vscode/extensions.json

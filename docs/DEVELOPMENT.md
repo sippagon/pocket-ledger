@@ -1,0 +1,84 @@
+# Development guide
+
+## Prerequisites
+
+- .NET 10 SDK
+- Node 22+
+- SQL Server **LocalDB** (installed with Visual Studio or SQL Server Express; check with `sqllocaldb info`)
+- An Entra app registration for personal Microsoft accounts (spec §7.6), with SPA redirect URI
+  `http://localhost:5173/login`
+
+## First-time setup
+
+1. **API settings.** Copy `backend/src/PocketLedger.Api/appsettings.Development.json.example` to
+   `appsettings.Development.json` (gitignored) and fill in:
+   - `Auth:ClientId` / `Auth:Audience`: the app registration's client ID
+   - `Auth:AllowedObjectIds`: your **token `oid`** (looks like `00000000-0000-0000-xxxx-xxxxxxxxxxxx`).
+     This is *not* the object ID shown in Azure Portal. If you get Access denied, the screen shows
+     the ID to use.
+2. **Frontend settings.** Copy `frontend/.env.example` to `frontend/.env.development` (gitignored)
+   and set the client ID and API scope.
+3. **Install tools and packages.**
+
+   ```powershell
+   dotnet tool restore --tool-manifest backend/dotnet-tools.json
+   npm --prefix frontend install
+   ```
+
+The database (`PocketLedger` on LocalDB) is created and migrated automatically when the API starts.
+
+## Run
+
+```powershell
+dotnet run --project backend/src/PocketLedger.Api --launch-profile http
+```
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Open http://localhost:5173. Vite proxies `/api` to the API on port 5221.
+
+## Test
+
+```powershell
+dotnet test backend/PocketLedger.slnx
+```
+
+```powershell
+npm --prefix frontend test
+```
+
+API tests run against a real SQL Server. Each test class creates a throwaway `PocketLedger_Test_<guid>`
+database on LocalDB and drops it afterwards. To use another server, set `POCKETLEDGER_TEST_SQL` to a
+connection string without a database name (CI does this with a SQL Server container).
+
+## Database migrations
+
+After changing entities or `PocketLedgerDbContext`:
+
+```powershell
+dotnet ef migrations add <Name> --project backend/src/PocketLedger.Infrastructure --startup-project backend/src/PocketLedger.Api --output-dir Migrations
+```
+
+Migrations are applied at API startup by the `MigrateDatabase` hosted service.
+
+## Conventions
+
+- **Per-user data.** Every entity derives from `Entity`. `PocketLedgerDbContext` stamps `UserId` from
+  the token on insert and applies a named `User` query filter to every entity. Never set or filter
+  `UserId` by hand. A test fails if any entity lacks the filter.
+- **Auth is the default.** The fallback authorization policy requires an allow-listed `oid` and the
+  `access_as_user` scope. Opt out explicitly with `AllowAnonymous()` (only `/api/health` does).
+- **Money** is `decimal` end to end and travels as strings in JSON (from M3).
+- **UI** uses shadcn/ui components and the design tokens in `frontend/src/index.css` (spec
+  Appendix A). Money colors: `text-income`, `text-expense`, `text-positive`, `text-negative`.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Access denied after signing in | Put the `oid` shown on that screen in `Auth:AllowedObjectIds`, then restart the API |
+| `CREATE DATABASE permission denied` | You're pointing at a SQL Server instance where your login isn't `dbcreator`; use LocalDB |
+| Build fails: file locked by `PocketLedger.Api` | Stop the running API before building |
+| "Invalid hook call" in the browser after `npm install` | Restart the Vite dev server (stale dependency cache) |

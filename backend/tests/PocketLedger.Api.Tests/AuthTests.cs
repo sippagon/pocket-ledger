@@ -21,7 +21,7 @@ public sealed class AuthTests : IClassFixture<TestApp>
     [Fact]
     public async Task Me_for_allow_listed_oid_returns_200()
     {
-        var me = await _app.ClientFor(TestApp.AllowedOid).GetFromJsonAsync<MeResponse>("/api/me");
+        var me = await _app.ClientFor(TestApp.AllowedOid).GetFromJsonAsync<MeResponse>("/api/me", _app.Json);
         Assert.Equal(TestApp.AllowedOid, me!.ObjectId);
         Assert.Equal("Test User", me.Name);
     }
@@ -55,3 +55,5 @@ public sealed class AuthTests : IClassFixture<TestApp>
         Assert.Contains("Auth:AllowedObjectIds", error.Message);
     }
 }
+
+
