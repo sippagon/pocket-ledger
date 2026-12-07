@@ -361,6 +361,7 @@ Base path `/api`. Every endpoint requires `Bearer` JWT with scope `access_as_use
 | GET | `/accounts` | With computed balance, owed, available credit; `?asOf=&includeArchived=` |
 | POST / PUT | `/accounts`, `/accounts/{id}` | |
 | POST | `/accounts/{id}/archive`, `/unarchive` | Archive warns if balance ≠ 0 (B9) |
+| DELETE | `/accounts/{id}` | 409 if any transaction uses it (Trash included) → use archive |
 | GET | `/categories?kind=expense&includeArchived=` | With usage count + month total |
 | POST / PUT | `/categories`, `/categories/{id}` | |
 | PUT | `/categories/order` | `[{id, sortOrder}]` |

@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PocketLedger.Infrastructure\PocketLedger.Infrastructure.csproj" />
     <ProjectReference Include="..\PocketLedger.Domain\PocketLedger.Domain.csproj" />
+    <ProjectReference Include="..\PocketLedger.Core\PocketLedger.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using PocketLedger.Api.Auth;
+using PocketLedger.Api.Infrastructure;
+using PocketLedger.Core;
 using PocketLedger.Domain;
 using PocketLedger.Infrastructure;
 
@@ -9,9 +11,19 @@ builder.Services.AddPocketLedgerAuth(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddPocketLedgerInfrastructure(builder.Configuration);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LedgerClock>();
+builder.Services.AddScoped<UserProvisioning>();
+builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<CategoryService>();
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        o.JsonSerializerOptions.Converters.Add(new MoneyJsonConverter());
+    });
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<RuleExceptionHandler>();
 builder.Services.AddOpenApi();
 
 const string CorsPolicy = "Frontend";

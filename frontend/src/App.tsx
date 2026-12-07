@@ -1,6 +1,7 @@
 import { MsalProvider } from '@azure/msal-react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { toast } from 'sonner'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
 import { Toaster } from '@/components/ui/sonner'
@@ -8,10 +9,21 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api/client'
 import { msalInstance } from '@/lib/auth/msal'
 import { ThemeProvider } from '@/lib/theme'
+import { AccountsPage } from '@/pages/accounts/AccountsPage'
+import { CategoriesPage } from '@/pages/categories/CategoriesPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    // Failed saves show a toast unless the screen handles the error itself (meta.handlesErrors).
+    onError: (error, _vars, _ctx, mutation) => {
+      if (!mutation.meta?.handlesErrors) toast.error(error.message)
+    },
+    // One save can change several lists (a transaction moves balances and category totals), so every
+    // save, failed ones included, refetches whatever is on screen. Cheap for a single-user app.
+    onSettled: () => queryClient.invalidateQueries(),
+  }),
   defaultOptions: {
     queries: {
       // Retry transient failures (cold start), never auth or validation errors.
@@ -33,8 +45,8 @@ export default function App() {
                   <Route element={<AppShell />}>
                     <Route path="/" element={<PlaceholderPage title="Transactions" milestone="M3" />} />
                     <Route path="/stats" element={<PlaceholderPage title="Stats" milestone="M4" />} />
-                    <Route path="/accounts" element={<PlaceholderPage title="Accounts" milestone="M2" />} />
-                    <Route path="/categories" element={<PlaceholderPage title="Categories" milestone="M2" />} />
+                    <Route path="/accounts" element={<AccountsPage />} />
+                    <Route path="/categories" element={<CategoriesPage />} />
                     <Route path="/import" element={<PlaceholderPage title="Import / Export" milestone="M5" />} />
                     <Route path="/settings" element={<PlaceholderPage title="Settings" milestone="M4" />} />
                   </Route>

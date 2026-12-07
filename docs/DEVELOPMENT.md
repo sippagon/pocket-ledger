@@ -70,7 +70,13 @@ Migrations are applied at API startup by the `MigrateDatabase` hosted service.
   `UserId` by hand. A test fails if any entity lacks the filter.
 - **Auth is the default.** The fallback authorization policy requires an allow-listed `oid` and the
   `access_as_user` scope. Opt out explicitly with `AllowAnonymous()` (only `/api/health` does).
-- **Money** is `decimal` end to end and travels as strings in JSON (from M3).
+- **Money** is `decimal(19,4)` end to end and travels as strings in JSON (`"1000.50"`, see
+  `MoneyJsonConverter`). The frontend parses and sums it with decimal.js (`lib/money.ts`), never `Number`.
+- **Business rules** live in the Core services and fail with `RuleException` (`NotFound` 404, `Conflict`
+  409, `Invalid` 400), which the API returns as Problem Details. The frontend shows `detail` in a toast
+  unless a mutation sets `meta: { handlesErrors: true }`.
+- **Trash.** Transactions also have a `SoftDelete` filter. Code that must count trashed rows (delete-in-use
+  checks, merge) lifts only that filter: `IgnoreQueryFilters([PocketLedgerDbContext.SoftDeleteFilter])`.
 - **UI** uses shadcn/ui components and the design tokens in `frontend/src/index.css` (spec
   Appendix A). Money colors: `text-income`, `text-expense`, `text-positive`, `text-negative`.
 
@@ -81,4 +87,5 @@ Migrations are applied at API startup by the `MigrateDatabase` hosted service.
 | Access denied after signing in | Put the `oid` shown on that screen in `Auth:AllowedObjectIds`, then restart the API |
 | `CREATE DATABASE permission denied` | You're pointing at a SQL Server instance where your login isn't `dbcreator`; use LocalDB |
 | Build fails: file locked by `PocketLedger.Api` | Stop the running API before building |
+| No default categories for a user created before M2 | Delete that user's `UserSettings` row in the dev database; the next request re-provisions settings and categories |
 | "Invalid hook call" in the browser after `npm install` | Restart the Vite dev server (stale dependency cache) |

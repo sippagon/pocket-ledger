@@ -15,9 +15,18 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
     /// so <c>IgnoreQueryFilters([...])</c> can lift one without ever lifting this one.</summary>
     public const string UserFilter = "User";
 
+    /// <summary>Hides soft-deleted (trashed) transactions. Lift with <c>IgnoreQueryFilters([SoftDeleteFilter])</c>.</summary>
+    public const string SoftDeleteFilter = "SoftDelete";
+
     private string UserId => currentUser.UserId;
 
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    /// <summary>Transactions with Trash included (the user filter still applies): for in-use checks and merges.</summary>
+    public IQueryable<Transaction> TransactionsIncludingTrash => Transactions.IgnoreQueryFilters([SoftDeleteFilter]);
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -31,6 +40,55 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
             e.Property(s => s.BaseCurrency).HasColumnType("char(3)");
             e.Property(s => s.WeekStart).HasConversion<byte>();
             e.Property(s => s.Locale).HasMaxLength(10);
+        });
+
+        model.Entity<Account>(e =>
+        {
+            e.Property(a => a.Name).HasMaxLength(100);
+            e.Property(a => a.NormalizedName).HasMaxLength(100);
+            e.HasIndex(a => new { a.UserId, a.NormalizedName }).IsUnique();
+            e.Property(a => a.Currency).HasColumnType("char(3)");
+            e.Property(a => a.OpeningBalance).HasPrecision(19, 4);
+            e.Property(a => a.CreditLimit).HasPrecision(19, 4);
+        });
+
+        model.Entity<Category>(e =>
+        {
+            e.Property(c => c.Name).HasMaxLength(60);
+            e.Property(c => c.NormalizedName).HasMaxLength(60);
+            e.HasIndex(c => new { c.UserId, c.Kind, c.NormalizedName }).IsUnique();
+            e.Property(c => c.Icon).HasMaxLength(40);
+            e.Property(c => c.Color).HasColumnType("char(7)");
+            e.Property(c => c.SystemKey).HasMaxLength(30);
+        });
+
+        model.Entity<Transaction>(e =>
+        {
+            e.ToTable("Transaction", t =>
+            {
+                t.HasCheckConstraint("CK_Txn_Amount", "[Amount] > 0");
+                t.HasCheckConstraint("CK_Txn_Shape",
+                    "([Type] IN (1,2) AND [CategoryId] IS NOT NULL AND [ToAccountId] IS NULL) OR " +
+                    "([Type] = 3 AND [CategoryId] IS NULL AND [ToAccountId] IS NOT NULL AND [ToAccountId] <> [AccountId])");
+            });
+            e.HasQueryFilter(SoftDeleteFilter, t => !t.IsDeleted);
+            e.Property(t => t.TxnTime).HasColumnType("time(0)");
+            e.Property(t => t.Amount).HasPrecision(19, 4);
+            e.Property(t => t.Note).HasMaxLength(200);
+            e.Property(t => t.ImportHash).HasColumnType("char(64)");
+
+            // Rows reference master data that is archived, never deleted while in use (§5.3).
+            e.HasOne<Account>().WithMany().HasForeignKey(t => t.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Account>().WithMany().HasForeignKey(t => t.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Category>().WithMany().HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Transaction>().WithMany().HasForeignKey(t => t.LinkedTxnId).OnDelete(DeleteBehavior.Restrict);
+
+            e.HasIndex(t => new { t.UserId, t.TxnDate }, "IX_Txn_User_Date")
+                .IsDescending(false, true)
+                .IncludeProperties(t => new { t.Type, t.Amount, t.AccountId, t.ToAccountId, t.CategoryId, t.IsDeleted });
+            e.HasIndex(t => new { t.UserId, t.ImportHash }, "UX_Txn_ImportHash")
+                .IsUnique()
+                .HasFilter("[ImportHash] IS NOT NULL AND [IsDeleted] = 0");
         });
     }
 

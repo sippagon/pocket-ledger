@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using PocketLedger.Domain;
 using PocketLedger.Infrastructure;
 
 namespace PocketLedger.Api.Tests;
@@ -88,16 +89,55 @@ public sealed class TestApp : WebApplicationFactory<Program>
         new DbContextOptionsBuilder<PocketLedgerDbContext>().UseSqlServer(ConnectionString).Options,
         new FixedUser(AllowedOid));
 
+    /// <summary>Inserts a transaction for <see cref="AllowedOid"/> directly (transaction endpoints arrive in M3).</summary>
+    public async Task<Guid> AddTransactionAsync(Guid accountId, Guid categoryId, decimal amount,
+        DateOnly? date = null, bool deleted = false, TransactionType type = TransactionType.Expense)
+    {
+        await using var db = OpenDb();
+        var txn = new Transaction
+        {
+            Type = type, AccountId = accountId, CategoryId = categoryId, Amount = amount,
+            TxnDate = date ?? Today, TxnTime = new TimeOnly(12, 0),
+            IsDeleted = deleted, DeletedAtUtc = deleted ? DateTime.UtcNow : null,
+        };
+        db.Transactions.Add(txn);
+        await db.SaveChangesAsync();
+        return txn.Id;
+    }
+
+    /// <summary>Inserts a bank account for <see cref="AllowedOid"/> directly.</summary>
+    public async Task<Guid> CreateAccountAsync()
+    {
+        await using var db = OpenDb();
+        var account = new Account { Type = AccountType.Bank };
+        account.Rename($"Bank {Guid.NewGuid():N}");
+        db.Accounts.Add(account);
+        await db.SaveChangesAsync();
+        return account.Id;
+    }
+
+    /// <summary>Inserts an expense category for <see cref="AllowedOid"/> directly.</summary>
+    public async Task<Guid> CreateCategoryAsync()
+    {
+        await using var db = OpenDb();
+        var category = new Category { Kind = CategoryKind.Expense, Icon = "coffee", Color = "#ea580c" };
+        category.Rename($"Category {Guid.NewGuid():N}");
+        db.Categories.Add(category);
+        await db.SaveChangesAsync();
+        return category.Id;
+    }
+
+    /// <summary>Ledger "today" (Asia/Bangkok), as the API computes it.</summary>
+    public static DateOnly Today => new Core.LedgerClock(TimeProvider.System).Today;
+
     public override async ValueTask DisposeAsync()
     {
         await using (var db = OpenDb()) await db.Database.EnsureDeletedAsync();
         await base.DisposeAsync();
     }
 
-    private sealed class FixedUser(string userId) : Domain.ICurrentUser
+    private sealed class FixedUser(string userId) : ICurrentUser
     {
         public string UserId => userId;
     }
 }
-
-

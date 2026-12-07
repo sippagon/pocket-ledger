@@ -38,7 +38,7 @@ docs/                              spec, design boards, development guide
 |---|---|---|
 | M0 | MSAL sign-in, allow-listed API | Done |
 | M1 | Database + migrations, app shell, theme, CI, Bicep | Done |
-| M2 | Accounts, categories (master data) | Next |
-| M3 | Transactions, daily view, balances | |
+| M2 | Accounts, categories (master data) | Done |
+| M3 | Transactions, daily view, balances | Next |
 | M4 | Calendar, monthly, stats, settings | |
 | M5 | Money Manager import, export | |

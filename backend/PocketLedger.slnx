@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/PocketLedger.Api/PocketLedger.Api.csproj" />
+    <Project Path="src/PocketLedger.Core/PocketLedger.Core.csproj" />
     <Project Path="src/PocketLedger.Domain/PocketLedger.Domain.csproj" />
     <Project Path="src/PocketLedger.Infrastructure/PocketLedger.Infrastructure.csproj" />
   </Folder>
