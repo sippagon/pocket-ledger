@@ -99,7 +99,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
             Type = type, AccountId = accountId, CategoryId = categoryId, Amount = amount,
             TxnDate = date ?? Today, TxnTime = new TimeOnly(12, 0),
         };
-        if (deleted) txn.Trash();
+        if (deleted) txn.Trash(DateTime.UtcNow);
         db.Transactions.Add(txn);
         await db.SaveChangesAsync();
         return txn.Id;

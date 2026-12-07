@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError, apiFetch } from '@/lib/api/client'
 import type { Money } from '@/lib/money'
 
@@ -39,19 +39,28 @@ export function useTransactions(from: string, to: string) {
   })
 }
 
+type SaveVars = SaveTransaction & { id: string; version?: string }
+
 /**
  * New (no version): POST with a client id, shown at once in any loaded list it belongs to, and retried on network
  * failure (the id makes the retry safe). Existing: PUT with If-Match.
+ *
+ * `onSaved` runs for every save. Callbacks passed to `mutate()` run only for the latest call, so with
+ * "Save & add another" an earlier save would lose its toast, Undo and B5/B6 warnings.
  */
-export function useSaveTransaction() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, version, ...body }: SaveTransaction & { id: string; version?: string }) =>
+export function useSaveTransaction(onSaved?: (result: SaveResult, isNew: boolean) => void) {
+  return useMutation(saveTransactionOptions(useQueryClient(), onSaved))
+}
+
+/** The save mutation's options; exported for tests. */
+export function saveTransactionOptions(client: QueryClient, onSaved?: (result: SaveResult, isNew: boolean) => void) {
+  return {
+    mutationFn: ({ id, version, ...body }: SaveVars) =>
       version
         ? apiFetch<SaveResult>(`/api/transactions/${id}`, { method: 'PUT', headers: { 'If-Match': `"${version}"` }, body: JSON.stringify(body) })
         : apiFetch<SaveResult>('/api/transactions', { method: 'POST', body: JSON.stringify({ id, ...body }) }),
-    retry: (count, error) => !(error instanceof ApiError) && count < 3,
-    onMutate: async (vars) => {
+    retry: (count: number, error: Error) => !(error instanceof ApiError) && count < 3,
+    onMutate: async (vars: SaveVars) => {
       if (vars.version) return
       await client.cancelQueries({ queryKey: key })
       for (const [queryKey, list] of client.getQueriesData<Transaction[]>({ queryKey: key })) {
@@ -61,7 +70,8 @@ export function useSaveTransaction() {
         }
       }
     },
-  })
+    onSuccess: (result: SaveResult, vars: SaveVars) => onSaved?.(result, !vars.version),
+  }
 }
 
 /** Moves it to Trash; a transfer takes its fee with it. */

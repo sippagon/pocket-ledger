@@ -14,7 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ACCOUNT_TYPE_LABELS, type Account } from '@/lib/api/accounts'
 import type { Category } from '@/lib/api/categories'
 import {
-  useDeleteTransaction, useSaveTransaction, type SaveResult, type SaveTransaction, type Transaction,
+  useDeleteTransaction, useSaveTransaction, type SaveTransaction, type Transaction,
   type TransactionType,
 } from '@/lib/api/transactions'
 import { formatMoney, isMoneyInput } from '@/lib/money'
@@ -52,26 +52,24 @@ const usable = <T extends { id: string; isArchived: boolean }>(list: T[], ...cur
  * the form has closed.
  */
 export function TransactionSheet({ request, onClose, ...lookups }: { request: SheetRequest | null; onClose: () => void } & Lookups) {
-  const save = useSaveTransaction()
   const remove = useDeleteTransaction()
-
-  const notify = (result: SaveResult, isNew: boolean) => {
+  const save = useSaveTransaction((result, isNew) => {
     const undo = isNew
       ? { label: 'Undo', onClick: () => remove.mutate({ id: result.transaction.id, version: result.transaction.version }) }
       : undefined
     // B5/B6 never block the save; they ride along with the confirmation.
     if (result.warnings.length > 0) toast.warning(`Saved. ${result.warnings.join(' ')}`, { action: undo })
     else toast.success(isNew ? 'Transaction added' : 'Transaction saved', { action: undo })
-  }
+  })
 
   /** Returns at once for new rows: they're optimistic (§7.4), so the sheet doesn't wait for the API. */
   const submit = (body: SaveTransaction, addAnother: boolean) => {
     const editing = request?.transaction
     if (editing) {
-      save.mutate({ id: editing.id, version: editing.version, ...body }, { onSuccess: (r) => { notify(r, false); onClose() } })
+      save.mutate({ id: editing.id, version: editing.version, ...body }, { onSuccess: onClose })
       return
     }
-    save.mutate({ id: crypto.randomUUID(), ...body }, { onSuccess: (r) => notify(r, true) })
+    save.mutate({ id: crypto.randomUUID(), ...body })
     if (!addAnother) onClose()
   }
 

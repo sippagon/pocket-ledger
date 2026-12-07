@@ -178,6 +178,27 @@ public sealed class TransactionTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Restoring_a_transfer_brings_back_only_the_fee_trashed_with_it()
+    {
+        await _client.GetAsync("/api/me"); // seeds Fees & Charges
+        var kbank = await Account(AccountType.Bank, 1000m);
+        var wallet = await Account(AccountType.EWallet, 0m);
+        var transfer = await Saved(Txn(Transfer, 500m, kbank, to: wallet, fee: 25m));
+
+        // Remove the fee, then add a different one: the first fee stays in Trash.
+        transfer = await Edited(transfer, Txn(Transfer, 500m, kbank, to: wallet));
+        transfer = await Edited(transfer, Txn(Transfer, 500m, kbank, to: wallet, fee: 30m));
+        (await Send(HttpMethod.Delete, transfer)).EnsureSuccessStatusCode();
+        (await _client.PostAsync($"/api/transactions/{transfer.Id}/restore", null)).EnsureSuccessStatusCode();
+
+        var fee = Assert.Single(await List($"?accountId={kbank}"), t => t.LinkedTxnId == transfer.Id);
+        Assert.Equal(30m, fee.Amount);
+        Assert.Equal([470m, 500m], await Balances([kbank, wallet]));
+        var restored = Assert.Single(await List($"?accountId={kbank}"), t => t.Id == transfer.Id);
+        await Edited(restored, Txn(Transfer, 500m, kbank, to: wallet, fee: 10m));
+    }
+
+    [Fact]
     public async Task Updates_and_deletes_need_the_current_version()
     {
         var bank = await Account(AccountType.Bank, 0m);
@@ -231,6 +252,13 @@ public sealed class TransactionTests(TestApp app) : IClassFixture<TestApp>
     private async Task<TransactionDto> Saved(SaveTransactionRequest request)
     {
         var response = await Post(request);
+        response.EnsureSuccessStatusCode();
+        return (await Read(response)).Transaction;
+    }
+
+    private async Task<TransactionDto> Edited(TransactionDto txn, SaveTransactionRequest body)
+    {
+        var response = await Send(HttpMethod.Put, txn, body);
         response.EnsureSuccessStatusCode();
         return (await Read(response)).Transaction;
     }

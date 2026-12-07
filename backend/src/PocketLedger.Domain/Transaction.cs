@@ -25,11 +25,12 @@ public sealed class Transaction : Entity
     public bool IsDeleted { get; private set; }
     public DateTime? DeletedAtUtc { get; private set; }
 
-    /// <summary>Moves it to Trash (soft delete, §4).</summary>
-    public void Trash()
+    /// <summary>Moves it to Trash (soft delete, §4). Rows trashed together share <paramref name="atUtc"/>, which is how
+    /// a restore tells them apart from rows trashed earlier.</summary>
+    public void Trash(DateTime atUtc)
     {
         IsDeleted = true;
-        DeletedAtUtc = DateTime.UtcNow;
+        DeletedAtUtc = atUtc;
     }
 
     public void Restore()

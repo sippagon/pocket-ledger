@@ -102,15 +102,17 @@ public sealed class TransactionService(PocketLedgerDbContext db)
     {
         var rows = await db.Transactions.Where(t => t.Id == id || t.LinkedTxnId == id).ToListAsync(ct);
         ExpectVersion(rows.SingleOrDefault(t => t.Id == id) ?? throw RuleException.NotFound("Transaction"), version);
-        foreach (var row in rows) row.Trash();
+        var now = DateTime.UtcNow;
+        foreach (var row in rows) row.Trash(now);
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Brings back the transaction and the rows trashed with it, never a fee removed before that.</summary>
     public async Task RestoreAsync(Guid id, CancellationToken ct)
     {
         var rows = await db.TransactionsIncludingTrash.Where(t => t.Id == id || t.LinkedTxnId == id).ToListAsync(ct);
-        if (!rows.Any(t => t.Id == id)) throw RuleException.NotFound("Transaction");
-        foreach (var row in rows) row.Restore();
+        var txn = rows.SingleOrDefault(t => t.Id == id) ?? throw RuleException.NotFound("Transaction");
+        foreach (var row in rows.Where(t => t.Id == id || t.DeletedAtUtc == txn.DeletedAtUtc)) row.Restore();
         await db.SaveChangesAsync(ct);
     }
 
@@ -166,7 +168,7 @@ public sealed class TransactionService(PocketLedgerDbContext db)
             : await db.Transactions.SingleOrDefaultAsync(t => t.LinkedTxnId == txn.Id, ct);
         if (txn.Type != TransactionType.Transfer || amount is null or 0)
         {
-            fee?.Trash();
+            fee?.Trash(DateTime.UtcNow);
             return;
         }
 
