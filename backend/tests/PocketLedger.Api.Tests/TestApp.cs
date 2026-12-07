@@ -89,7 +89,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
         new DbContextOptionsBuilder<PocketLedgerDbContext>().UseSqlServer(ConnectionString).Options,
         new FixedUser(AllowedOid));
 
-    /// <summary>Inserts a transaction for <see cref="AllowedOid"/> directly (transaction endpoints arrive in M3).</summary>
+    /// <summary>Inserts a transaction for <see cref="AllowedOid"/> directly, bypassing the API rules.</summary>
     public async Task<Guid> AddTransactionAsync(Guid accountId, Guid categoryId, decimal amount,
         DateOnly? date = null, bool deleted = false, TransactionType type = TransactionType.Expense)
     {
@@ -98,8 +98,8 @@ public sealed class TestApp : WebApplicationFactory<Program>
         {
             Type = type, AccountId = accountId, CategoryId = categoryId, Amount = amount,
             TxnDate = date ?? Today, TxnTime = new TimeOnly(12, 0),
-            IsDeleted = deleted, DeletedAtUtc = deleted ? DateTime.UtcNow : null,
         };
+        if (deleted) txn.Trash();
         db.Transactions.Add(txn);
         await db.SaveChangesAsync();
         return txn.Id;
@@ -116,11 +116,11 @@ public sealed class TestApp : WebApplicationFactory<Program>
         return account.Id;
     }
 
-    /// <summary>Inserts an expense category for <see cref="AllowedOid"/> directly.</summary>
-    public async Task<Guid> CreateCategoryAsync()
+    /// <summary>Inserts a category for <see cref="AllowedOid"/> directly.</summary>
+    public async Task<Guid> CreateCategoryAsync(CategoryKind kind = CategoryKind.Expense)
     {
         await using var db = OpenDb();
-        var category = new Category { Kind = CategoryKind.Expense, Icon = "coffee", Color = "#ea580c" };
+        var category = new Category { Kind = kind, Icon = "coffee", Color = "#ea580c" };
         category.Rename($"Category {Guid.NewGuid():N}");
         db.Categories.Add(category);
         await db.SaveChangesAsync();

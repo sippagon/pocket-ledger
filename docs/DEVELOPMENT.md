@@ -77,6 +77,13 @@ Migrations are applied at API startup by the `MigrateDatabase` hosted service.
   unless a mutation sets `meta: { handlesErrors: true }`.
 - **Trash.** Transactions also have a `SoftDelete` filter. Code that must count trashed rows (delete-in-use
   checks, merge) lifts only that filter: `IgnoreQueryFilters([PocketLedgerDbContext.SoftDeleteFilter])`.
+- **Balances** have one implementation: `Balances.EffectsAsync` (one grouped query, §5.4). Never store a
+  balance; anything that needs one calls it.
+- **Transactions** are created with a client-generated `Id` (a retried POST returns the stored row) and
+  updated or deleted with `If-Match: "<version>"` (stale → 412). Delete moves to Trash; a transfer's fee
+  is a linked expense that is saved, trashed and restored with it.
+- **Dates** are ledger-local (Asia/Bangkok): `LedgerClock` on the server, `ledgerNow()` in `lib/period.ts`.
+  Month periods follow `MonthStartDay` in both `Period.cs` and `lib/period.ts`; keep them in step.
 - **UI** uses shadcn/ui components and the design tokens in `frontend/src/index.css` (spec
   Appendix A). Money colors: `text-income`, `text-expense`, `text-positive`, `text-negative`.
 

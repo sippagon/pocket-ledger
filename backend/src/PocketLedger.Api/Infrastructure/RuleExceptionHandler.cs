@@ -7,8 +7,9 @@ using PocketLedger.Core;
 namespace PocketLedger.Api.Infrastructure;
 
 /// <summary>
-/// Maps <see cref="RuleException"/> to RFC 7807 Problem Details. A unique-index or foreign-key violation (a
-/// race the service's pre-check missed, e.g. a double submit) becomes a 409. Anything else stays a 500 with no details.
+/// Maps <see cref="RuleException"/> to RFC 7807 Problem Details. A stale If-Match becomes a 412; a unique-index or
+/// foreign-key violation (a race the service's pre-check missed, e.g. a double submit) a 409. Anything else stays a
+/// 500 with no details.
 /// </summary>
 public sealed class RuleExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
@@ -17,6 +18,8 @@ public sealed class RuleExceptionHandler(IProblemDetailsService problemDetails) 
         var (status, detail) = exception switch
         {
             RuleException rule => (rule.Status, rule.Message),
+            DbUpdateConcurrencyException =>
+                (StatusCodes.Status412PreconditionFailed, "Changed somewhere else since you opened it. Reload and try again."),
             DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 or 547 } } =>
                 (StatusCodes.Status409Conflict, "This conflicts with a change made at the same time. Reload and try again."),
             _ => (0, null),

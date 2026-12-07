@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { ACCOUNT_TYPE_LABELS, useSaveAccount, type Account, type AccountType } from '@/lib/api/accounts'
+import { isMoneyInput } from '@/lib/money'
 
 /** Cards are entered as "amount owed" (positive) and stored negative (§5.2, §9.4 S5). */
 function toForm(account?: Account) {
@@ -21,9 +22,7 @@ function toForm(account?: Account) {
   }
 }
 
-function isAmount(value: string) {
-  return value === '' || /^-?\d+(\.\d{1,2})?$/.test(value)
-}
+const isAmount = (value: string) => value === '' || isMoneyInput(value, { allowNegative: true })
 
 export function AccountDialog({ account, open, onOpenChange }: { account?: Account; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [form, setForm] = useState(() => toForm(account))

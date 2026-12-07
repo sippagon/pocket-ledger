@@ -8,8 +8,8 @@ namespace PocketLedger.Api.Controllers;
 public sealed class AccountsController(AccountService accounts) : ControllerBase
 {
     [HttpGet]
-    public Task<IReadOnlyList<AccountDto>> List(bool includeArchived, CancellationToken ct) =>
-        accounts.ListAsync(includeArchived, ct);
+    public Task<IReadOnlyList<AccountDto>> List(bool includeArchived, DateOnly? asOf, CancellationToken ct) =>
+        accounts.ListAsync(includeArchived, asOf, ct);
 
     [HttpPost]
     public async Task<ActionResult<AccountDto>> Create(SaveAccountRequest request, CancellationToken ct)

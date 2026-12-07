@@ -16,9 +16,12 @@ builder.Services.AddSingleton<LedgerClock>();
 builder.Services.AddScoped<UserProvisioning>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<TransactionService>();
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
+        // A request body must carry every constructor parameter without a default (missing → 400, not a zero value).
+        o.JsonSerializerOptions.RespectRequiredConstructorParameters = true;
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         o.JsonSerializerOptions.Converters.Add(new MoneyJsonConverter());
     });

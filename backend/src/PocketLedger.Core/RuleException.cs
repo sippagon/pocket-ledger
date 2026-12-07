@@ -8,4 +8,5 @@ public sealed class RuleException(int status, string message) : Exception(messag
     public static RuleException NotFound(string what) => new(404, $"{what} not found.");
     public static RuleException Conflict(string message) => new(409, message);
     public static RuleException Invalid(string message) => new(400, message);
+    public static RuleException PreconditionRequired(string message) => new(428, message);
 }

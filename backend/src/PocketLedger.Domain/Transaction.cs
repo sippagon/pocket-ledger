@@ -2,7 +2,7 @@ namespace PocketLedger.Domain;
 
 public enum TransactionType : byte { Income = 1, Expense = 2, Transfer = 3 }
 
-/// <summary>Schema per §5.2. Endpoints and validation (B1–B10) arrive in M3.</summary>
+/// <summary>§5.2. Validation (B1–B6) lives in TransactionService; the DB checks the shape too (CK_Txn_Shape).</summary>
 public sealed class Transaction : Entity
 {
     public TransactionType Type { get; set; }
@@ -18,10 +18,23 @@ public sealed class Transaction : Entity
     /// <summary>Required for income/expense, null for transfers.</summary>
     public Guid? CategoryId { get; set; }
     public string? Note { get; set; }
-    /// <summary>A transfer and its fee expense point at each other.</summary>
+    /// <summary>On a transfer's fee expense: the transfer it belongs to.</summary>
     public Guid? LinkedTxnId { get; set; }
     public Guid? ImportBatchId { get; set; }
     public string? ImportHash { get; set; }
-    public bool IsDeleted { get; set; }
-    public DateTime? DeletedAtUtc { get; set; }
+    public bool IsDeleted { get; private set; }
+    public DateTime? DeletedAtUtc { get; private set; }
+
+    /// <summary>Moves it to Trash (soft delete, §4).</summary>
+    public void Trash()
+    {
+        IsDeleted = true;
+        DeletedAtUtc = DateTime.UtcNow;
+    }
+
+    public void Restore()
+    {
+        IsDeleted = false;
+        DeletedAtUtc = null;
+    }
 }

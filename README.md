@@ -23,14 +23,26 @@ data in your own Azure SQL database. Runs on Azure free tiers.
 
 ```
 backend/
-  src/PocketLedger.Api/            controllers, auth, Program.cs
-  src/PocketLedger.Domain/         entities and rules
+  src/PocketLedger.Api/            controllers, auth, error mapping, Program.cs
+  src/PocketLedger.Core/           services: accounts, categories, transactions, balances
+  src/PocketLedger.Domain/         entities, catalogs, period rule
   src/PocketLedger.Infrastructure/ EF Core DbContext, migrations
   tests/PocketLedger.Api.Tests/    xUnit integration tests (real SQL Server)
 frontend/                          Vite app (src/lib/auth, src/lib/api, src/components, src/pages)
 infra/                             Bicep + deployment guide
 docs/                              spec, design boards, development guide
 ```
+
+## What works today
+
+- **Sign-in** with a personal Microsoft account; only allow-listed accounts reach the API.
+- **Transactions:** add, edit, duplicate and delete (with Undo) expenses, income and transfers, including
+  transfer fees. Daily list grouped by day with totals, month switcher, search and filters, and keyboard
+  shortcuts (`N` new, `/` search, `←`/`→` month).
+- **Accounts:** bank, credit card and e-wallet, with balances computed from transactions, credit usage,
+  assets, liabilities and net worth. Archive, or delete while unused.
+- **Categories:** 29 defaults on first sign-in; add, edit, reorder by drag, merge, archive, delete while unused.
+- **Light, dark and system themes.**
 
 ## Status
 
@@ -39,6 +51,6 @@ docs/                              spec, design boards, development guide
 | M0 | MSAL sign-in, allow-listed API | Done |
 | M1 | Database + migrations, app shell, theme, CI, Bicep | Done |
 | M2 | Accounts, categories (master data) | Done |
-| M3 | Transactions, daily view, balances | Next |
-| M4 | Calendar, monthly, stats, settings | |
+| M3 | Transactions, daily view, balances | Done |
+| M4 | Calendar, monthly, stats, settings | Next |
 | M5 | Money Manager import, export | |

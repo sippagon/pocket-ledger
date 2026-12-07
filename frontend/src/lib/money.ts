@@ -15,6 +15,11 @@ export function formatMoney(value: Decimal.Value, { signed = false } = {}): stri
   return `${sign}฿${twoDecimals.format(d.abs().toFixed(2) as Intl.StringNumericLiteral)}`
 }
 
+/** What an amount field accepts: digits with up to 2 decimals (the API refuses more), optionally a leading minus. */
+export function isMoneyInput(value: string, { allowNegative = false } = {}): boolean {
+  return (allowNegative ? /^-?\d+(\.\d{1,2})?$/ : /^\d+(\.\d{1,2})?$/).test(value)
+}
+
 export function sumMoney(values: Decimal.Value[]): Decimal {
   return values.reduce<Decimal>((total, v) => total.plus(v), new Decimal(0))
 }

@@ -4,6 +4,7 @@ import { CreditCardIcon, InfoIcon, LandmarkIcon, MoreHorizontalIcon, PlusIcon, W
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader } from '@/components/layout/AppShell'
+import { SummaryCard } from '@/components/SummaryCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -26,16 +27,6 @@ const GROUPS: { type: AccountType; icon: LucideIcon; noun: [string, string] }[] 
   { type: 'CreditCard', icon: CreditCardIcon, noun: ['card', 'cards'] },
   { type: 'EWallet', icon: WalletIcon, noun: ['wallet', 'wallets'] },
 ]
-
-function SummaryCard({ label, value, hint, className }: { label: string; value: string; hint: string; className?: string }) {
-  return (
-    <Card className="gap-1.5 px-5 py-[18px]">
-      <span className="text-[13px] text-muted-foreground">{label}</span>
-      <span className={cn('text-2xl font-semibold tracking-tight tabular-nums', className)}>{value}</span>
-      <span className="text-xs text-muted-foreground">{hint}</span>
-    </Card>
-  )
-}
 
 type RowProps = { account: Account; onEdit: () => void; onArchive: () => void; onDelete: () => void }
 

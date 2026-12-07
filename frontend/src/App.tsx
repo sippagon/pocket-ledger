@@ -13,6 +13,7 @@ import { AccountsPage } from '@/pages/accounts/AccountsPage'
 import { CategoriesPage } from '@/pages/categories/CategoriesPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { TransactionsPage } from '@/pages/transactions/TransactionsPage'
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -21,8 +22,8 @@ const queryClient = new QueryClient({
       if (!mutation.meta?.handlesErrors) toast.error(error.message)
     },
     // One save can change several lists (a transaction moves balances and category totals), so every
-    // save, failed ones included, refetches whatever is on screen. Cheap for a single-user app.
-    onSettled: () => queryClient.invalidateQueries(),
+    // save, failed ones included, refetches what is on screen. /me only changes through settings (M4).
+    onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' }),
   }),
   defaultOptions: {
     queries: {
@@ -43,7 +44,7 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppShell />}>
-                    <Route path="/" element={<PlaceholderPage title="Transactions" milestone="M3" />} />
+                    <Route path="/" element={<TransactionsPage />} />
                     <Route path="/stats" element={<PlaceholderPage title="Stats" milestone="M4" />} />
                     <Route path="/accounts" element={<AccountsPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />

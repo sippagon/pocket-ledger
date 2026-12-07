@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { plural } from '@/lib/utils'
 import { useMergeCategory, type Category } from '@/lib/api/categories'
 
 /** §5.3 merge: pick a target of the same kind; all transactions move there and the source is archived. */
@@ -40,7 +41,7 @@ export function MergeDialog({ source, categories, onClose }: { source: Category;
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground">
-            {count} transaction{count === 1 ? '' : 's'} will move{target ? ` to “${target.name}”` : ''}.
+            {plural(count, 'transaction')} will move{target ? ` to “${target.name}”` : ''}.
           </p>
         </div>
         <DialogFooter>

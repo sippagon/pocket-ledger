@@ -25,18 +25,20 @@ public sealed record SaveAccountRequest(
     [Required, MaxLength(100)] string Name,
     AccountType Type,
     decimal OpeningBalance,
-    decimal? CreditLimit,
+    decimal? CreditLimit = null,
     bool IncludeInNetWorth = true);
 
-public sealed class AccountService(PocketLedgerDbContext db)
+public sealed class AccountService(PocketLedgerDbContext db, LedgerClock clock)
 {
-    public async Task<IReadOnlyList<AccountDto>> ListAsync(bool includeArchived, CancellationToken ct)
+    /// <summary>Balances as of <paramref name="asOf"/> (default: ledger today).</summary>
+    public async Task<IReadOnlyList<AccountDto>> ListAsync(bool includeArchived, DateOnly? asOf, CancellationToken ct)
     {
         var accounts = await db.Accounts.AsNoTracking()
             .Where(a => includeArchived || !a.IsArchived)
             .OrderBy(a => a.SortOrder).ThenBy(a => a.Name)
             .ToListAsync(ct);
-        return accounts.Select(ToDto).ToList();
+        var effects = await db.EffectsAsync(asOf ?? clock.Today, ct: ct);
+        return accounts.Select(a => ToDto(a, a.OpeningBalance + effects.GetValueOrDefault(a.Id))).ToList();
     }
 
     public async Task<AccountDto> CreateAsync(SaveAccountRequest request, CancellationToken ct)
@@ -46,7 +48,7 @@ public sealed class AccountService(PocketLedgerDbContext db)
         account.SortOrder = (await db.Accounts.MaxAsync(a => (int?)a.SortOrder, ct) ?? -1) + 1;
         db.Accounts.Add(account);
         await db.SaveChangesAsync(ct);
-        return ToDto(account);
+        return ToDto(account, account.OpeningBalance);
     }
 
     public async Task<AccountDto> UpdateAsync(Guid id, SaveAccountRequest request, CancellationToken ct)
@@ -54,14 +56,14 @@ public sealed class AccountService(PocketLedgerDbContext db)
         var account = await FindAsync(id, ct);
         await ApplyAsync(account, request, ct);
         await db.SaveChangesAsync(ct);
-        return ToDto(account);
+        return ToDto(account, await BalanceAsync(account, ct));
     }
 
     /// <summary>B9: archiving an account that still holds money needs <paramref name="force"/>.</summary>
     public async Task ArchiveAsync(Guid id, bool force, CancellationToken ct)
     {
         var account = await FindAsync(id, ct);
-        var balance = BalanceOf(account);
+        var balance = await BalanceAsync(account, ct);
         if (balance != 0 && !force)
             throw RuleException.Conflict(
                 $"{account.Name} has a balance of {balance:N2}. Transfer it or post an adjustment first, or archive anyway.");
@@ -108,12 +110,10 @@ public sealed class AccountService(PocketLedgerDbContext db)
     private async Task<Account> FindAsync(Guid id, CancellationToken ct) =>
         await db.Accounts.SingleOrDefaultAsync(a => a.Id == id, ct) ?? throw RuleException.NotFound("Account");
 
-    // M3 adds the transaction effects (§5.4); until then nothing can post a transaction.
-    private static decimal BalanceOf(Account account) => account.OpeningBalance;
+    private Task<decimal> BalanceAsync(Account account, CancellationToken ct) => db.BalanceAsync(account, clock.Today, ct);
 
-    private static AccountDto ToDto(Account a)
+    private static AccountDto ToDto(Account a, decimal balance)
     {
-        var balance = BalanceOf(a);
         var isCard = a.Type == AccountType.CreditCard;
         return new AccountDto(a.Id, a.Name, a.Type, a.Currency, a.OpeningBalance, a.CreditLimit, a.IncludeInNetWorth,
             a.IsArchived, a.SortOrder, balance,
