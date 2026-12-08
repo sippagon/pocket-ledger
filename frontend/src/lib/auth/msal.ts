@@ -3,6 +3,7 @@ import {
   PublicClientApplication,
   type AccountInfo,
 } from '@azure/msal-browser'
+import { clearPersistedCache } from '@/lib/api/cache'
 
 function requireEnv(key: string): string {
   const value = (import.meta.env[key] as string | undefined)?.trim()
@@ -32,9 +33,10 @@ export function signIn() {
 /**
  * Signs out of this app only: clears its cached tokens but keeps the Microsoft session,
  * so other Microsoft sites stay signed in and the next sign-in needs no password.
- * The full page load to /login also drops all cached API data.
+ * The saved copy of the ledger goes too; the full page load to /login drops the rest.
  */
 export async function signOut() {
+  clearPersistedCache()
   await msalInstance.clearCache({ account: getAccount() })
   window.location.assign('/login')
 }

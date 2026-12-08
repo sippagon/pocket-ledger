@@ -4,11 +4,13 @@ import type { DayOfWeek } from '@/lib/api/me'
 import type { Transaction } from '@/lib/api/transactions'
 import { formatMoney } from '@/lib/money'
 import { fromIsoDate, toIsoDate, type Period } from '@/lib/period'
-import { cn, plural } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { TransactionRow, type Lookups, type RowActions } from './DailyList'
 import { groupByDay } from './days'
+import { ui } from '@/lib/i18n'
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+// Sunday first, like Date.getDay(); 2 Jan 2000 was a Sunday.
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) => new Date(2000, 0, 2 + i).toLocaleDateString(ui.locale, { weekday: 'short' }))
 
 function datesIn(p: Period): string[] {
   const dates: string[] = []
@@ -31,7 +33,7 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-7 overflow-hidden rounded-xl border bg-card" role="grid" aria-label="Calendar">
+      <div className="grid grid-cols-7 overflow-hidden rounded-xl border bg-card" role="grid" aria-label={ui.transactions.calendar}>
         {[...WEEKDAYS.slice(first), ...WEEKDAYS.slice(0, first)].map((w) => (
           <div key={w} role="columnheader" className="border-b bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">{w}</div>
         ))}
@@ -41,7 +43,7 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
           const label = fromIsoDate(date)
           return (
             <button key={date} type="button" role="gridcell" aria-selected={date === selected} onClick={() => setSelected(date)}
-              aria-label={`${label.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}${totals ? `, ${plural(totals.rows.length, 'transaction')}` : ''}`}
+              aria-label={`${label.toLocaleDateString(ui.locale, { weekday: 'long', day: 'numeric', month: 'long' })}${totals ? `, ${ui.common.transactions(totals.rows.length)}` : ''}`}
               className={cn('flex min-h-[84px] flex-col items-start gap-1 border-b border-l p-2 text-left hover:bg-muted/60',
                 (blanks + i) % 7 === 0 && 'border-l-0',
                 date === selected && 'bg-muted',
@@ -49,7 +51,7 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
               <span className="text-sm font-medium tabular-nums">
                 {label.getDate()}
                 {(label.getDate() === 1 || i === 0) && (
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">{label.toLocaleDateString('en-US', { month: 'short' })}</span>
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">{label.toLocaleDateString(ui.locale, { month: 'short' })}</span>
                 )}
               </span>
               {totals && totals.incomeCount > 0 && <span className="text-xs text-income tabular-nums">{formatMoney(totals.income, { signed: true })}</span>}
@@ -62,11 +64,11 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
       {selected && (
         <Card className="gap-0 overflow-hidden py-0">
           <h2 className="bg-muted px-4 py-2.5 text-sm font-medium">
-            {fromIsoDate(selected).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            {fromIsoDate(selected).toLocaleDateString(ui.locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </h2>
           {day
             ? day.rows.map((t) => <TransactionRow key={t.id} txn={t} actions={actions} {...lookups} />)
-            : <p className="border-t px-4 py-6 text-center text-sm text-muted-foreground">No transactions on this day.</p>}
+            : <p className="border-t px-4 py-6 text-center text-sm text-muted-foreground">{ui.transactions.noneOnDay}</p>}
         </Card>
       )}
     </div>

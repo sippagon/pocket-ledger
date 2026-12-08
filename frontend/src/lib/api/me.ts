@@ -18,6 +18,7 @@ export function useMe(enabled = true) {
     queryKey: ['me'],
     enabled,
     queryFn: () => apiFetch<Me>('/api/me'),
+    // Saves write it directly (below). A copy restored from the saved cache is refetched once (App.tsx).
     staleTime: Infinity,
   })
 }

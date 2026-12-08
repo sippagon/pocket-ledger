@@ -1,9 +1,10 @@
 import Decimal from 'decimal.js'
+import { ui } from '@/lib/i18n'
 
 /** Amounts arrive from the API as strings ("1250.00") and are summed with decimal.js, never floats (§4, §6). */
 export type Money = string
 
-const twoDecimals = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const twoDecimals = new Intl.NumberFormat(ui.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /**
  * "฿1,250.00", "−฿1,250.00" (true minus sign), or "+฿1,250.00" when `signed`.

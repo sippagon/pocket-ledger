@@ -23,12 +23,12 @@ import { formatMoney, sumMoney } from '@/lib/money'
 import { ledgerNow, periodLabel, periodOf } from '@/lib/period'
 import { usePeriod } from '@/lib/usePeriod'
 import { useShortcuts } from '@/lib/useShortcuts'
-import { plural } from '@/lib/utils'
 import { CalendarView } from './CalendarView'
 import { DailyList, type RowActions } from './DailyList'
 import { groupByDay, totals } from './days'
 import { MonthlyView } from './MonthlyView'
 import { TransactionSheet, type SheetRequest } from './TransactionSheet'
+import { ui } from '@/lib/i18n'
 
 type Tab = 'daily' | 'calendar' | 'monthly'
 
@@ -68,7 +68,7 @@ export function TransactionsPage() {
   const income = yearly ? sumMoney((months ?? []).map((m) => m.income)) : sum.income
   const expense = yearly ? sumMoney((months ?? []).map((m) => m.expense)) : sum.expense
   const net = income.minus(expense)
-  const hint = (count: number) => (yearly ? `Year ${period.year}` : plural(count, 'transaction'))
+  const hint = (count: number) => (yearly ? ui.common.year(period.year) : ui.common.transactions(count))
   const category = categoryId ? categoryById.get(categoryId) : undefined
 
   const shift = (direction: number) => shiftMonths(direction * (yearly ? 12 : 1))
@@ -82,7 +82,7 @@ export function TransactionsPage() {
   }
   // Delete moves it to Trash (a transfer takes its fee along); Undo restores both.
   const trash = (t: Transaction) => remove.mutate({ id: t.id, version: t.version }, {
-    onSuccess: () => toast.success('Moved to Trash', { action: { label: 'Undo', onClick: () => restore.mutate(t.id) } }),
+    onSuccess: () => toast.success(ui.transactions.movedToTrash, { action: { label: ui.common.undo, onClick: () => restore.mutate(t.id) } }),
   })
 
   useShortcuts({
@@ -94,48 +94,44 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title="Transactions">
+      <PageHeader title={ui.transactions.title}>
         <MonthStepper label={yearly ? String(period.year) : periodLabel(period)} unit={yearly ? 'year' : 'month'}
           onPrevious={() => shift(-1)} onNext={() => shift(1)} />
-        <Button onClick={() => setSheet({})} aria-keyshortcuts="N"><PlusIcon /> Add transaction</Button>
+        <Button onClick={() => setSheet({})} aria-keyshortcuts="N"><PlusIcon /> {ui.transactions.add}</Button>
       </PageHeader>
 
       <main className="flex w-full flex-col gap-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs value={tab} onValueChange={(t) => setTab(t as Tab)}>
             <TabsList>
-              <TabsTrigger value="daily">Daily</TabsTrigger>
-              <TabsTrigger value="calendar">Calendar</TabsTrigger>
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
+              {(['daily', 'calendar', 'monthly'] as const).map((v) => <TabsTrigger key={v} value={v}>{ui.transactions.tabs[v]}</TabsTrigger>)}
             </TabsList>
           </Tabs>
           {!yearly && <div className="flex flex-wrap items-center gap-2">
             {category && (
               <Badge variant="secondary" className="h-9 gap-1.5 rounded-lg pr-1 text-sm font-normal">
-                Category: {category.name}
-                <Button variant="ghost" size="icon" className="size-6" aria-label="Clear the category filter" onClick={() => setParam('category', null)}>
+                {ui.transactions.categoryFilter(category.name)}
+                <Button variant="ghost" size="icon" className="size-6" aria-label={ui.transactions.clearCategory} onClick={() => setParam('category', null)}>
                   <XIcon />
                 </Button>
               </Badge>
             )}
             <div className="relative w-[220px]">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input ref={searchBox} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search notes…"
-                aria-label="Search notes" aria-keyshortcuts="/" className="pl-9" />
+              <Input ref={searchBox} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ui.transactions.searchPlaceholder}
+                aria-label={ui.transactions.search} aria-keyshortcuts="/" className="pl-9" />
             </div>
             <Select value={type} onValueChange={(v) => setType(v as TransactionType | 'all')}>
-              <SelectTrigger aria-label="Type" className="w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={ui.transactions.type} className="w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All types</SelectItem>
-                <SelectItem value="Expense">Expense</SelectItem>
-                <SelectItem value="Income">Income</SelectItem>
-                <SelectItem value="Transfer">Transfer</SelectItem>
+                <SelectItem value="all">{ui.transactions.allTypes}</SelectItem>
+                {(['Expense', 'Income', 'Transfer'] as const).map((v) => <SelectItem key={v} value={v}>{ui.common.types[v]}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger aria-label="Account" className="w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={ui.transactions.account} className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All accounts</SelectItem>
+                <SelectItem value="all">{ui.transactions.allAccounts}</SelectItem>
                 {accounts.filter((a) => !a.isArchived || a.id === accountId).map((a) => (
                   <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                 ))}
@@ -145,9 +141,9 @@ export function TransactionsPage() {
         </div>
 
         <div className="grid grid-cols-3 gap-4">
-          <SummaryCard label="Income" value={formatMoney(income)} hint={hint(sum.incomeCount)} className="text-income" />
-          <SummaryCard label="Expense" value={formatMoney(expense)} hint={hint(sum.expenseCount)} className="text-expense" />
-          <SummaryCard label="Net" value={formatMoney(net, { signed: true })} hint="Income − expense · transfers excluded"
+          <SummaryCard label={ui.common.types.Income} value={formatMoney(income)} hint={hint(sum.incomeCount)} className="text-income" />
+          <SummaryCard label={ui.common.types.Expense} value={formatMoney(expense)} hint={hint(sum.expenseCount)} className="text-expense" />
+          <SummaryCard label={ui.common.net} value={formatMoney(net, { signed: true })} hint={ui.transactions.netHint}
             className={net.isNegative() ? 'text-negative' : 'text-positive'} />
         </div>
 
@@ -162,9 +158,9 @@ export function TransactionsPage() {
         ) : rows.length === 0 ? (
           <Card className="items-center gap-3 py-12 text-center">
             <p className="text-sm text-muted-foreground">
-              {transactions?.length ? 'No transactions match the filters.' : 'No transactions this month.'}
+              {transactions?.length ? ui.transactions.noMatch : ui.transactions.noneThisMonth}
             </p>
-            {!transactions?.length && <Button onClick={() => setSheet({})}><PlusIcon /> Add transaction</Button>}
+            {!transactions?.length && <Button onClick={() => setSheet({})}><PlusIcon /> {ui.transactions.add}</Button>}
           </Card>
         ) : (
           <DailyList key={period.from} days={groupByDay(rows)} today={today} actions={actions}
@@ -174,9 +170,9 @@ export function TransactionsPage() {
 
       <TransactionSheet request={sheet} onClose={() => setSheet(null)} accounts={accounts} categories={categories} />
 
-      <ConfirmDialog open={!!deleting} destructive title="Delete this transaction?"
-        description={deleting?.fee ? 'It and its transfer fee move to Trash. You can undo right after.' : 'It moves to Trash. You can undo right after.'}
-        confirmLabel="Delete" onClose={() => setDeleting(null)} onConfirm={() => deleting && trash(deleting)} />
+      <ConfirmDialog open={!!deleting} destructive title={ui.transactions.deleteTitle}
+        description={deleting?.fee ? ui.transactions.deleteWithFeeText : ui.transactions.deleteText}
+        confirmLabel={ui.common.delete} onClose={() => setDeleting(null)} onConfirm={() => deleting && trash(deleting)} />
     </>
   )
 }

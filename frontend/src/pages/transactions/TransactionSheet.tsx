@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ACCOUNT_TYPE_LABELS, type Account } from '@/lib/api/accounts'
+import type { Account } from '@/lib/api/accounts'
 import type { Category } from '@/lib/api/categories'
 import {
   useDeleteTransaction, useSaveTransaction, type SaveTransaction, type Transaction,
@@ -19,6 +19,7 @@ import {
 import { formatMoney, isMoneyInput } from '@/lib/money'
 import { ledgerNow } from '@/lib/period'
 import { cn } from '@/lib/utils'
+import { ui } from '@/lib/i18n'
 
 /** Edit an existing transaction, or start a new one (optionally from a template, e.g. Duplicate). */
 export type SheetRequest = { transaction?: Transaction; template?: Partial<SaveTransaction> }
@@ -54,11 +55,11 @@ export function TransactionSheet({ request, onClose, ...lookups }: { request: Sh
   const remove = useDeleteTransaction()
   const save = useSaveTransaction((result, isNew) => {
     const undo = isNew
-      ? { label: 'Undo', onClick: () => remove.mutate({ id: result.transaction.id, version: result.transaction.version }) }
+      ? { label: ui.common.undo, onClick: () => remove.mutate({ id: result.transaction.id, version: result.transaction.version }) }
       : undefined
     // B5/B6 never block the save; they ride along with the confirmation.
-    if (result.warnings.length > 0) toast.warning(`Saved. ${result.warnings.join(' ')}`, { action: undo })
-    else toast.success(isNew ? 'Transaction added' : 'Transaction saved', { action: undo })
+    if (result.warnings.length > 0) toast.warning(ui.transactionForm.savedWithWarnings(result.warnings), { action: undo })
+    else toast.success(isNew ? ui.transactionForm.added : ui.transactionForm.saved, { action: undo })
   })
 
   /** Returns at once for new rows: they're optimistic (§7.4), so the sheet doesn't wait for the API. */
@@ -146,22 +147,22 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
   return (
     <form onSubmit={submit} onKeyDown={onKeyDown} className="flex h-full min-h-0 flex-col">
       <SheetHeader className="gap-1 px-6 pt-5 pb-4">
-        <SheetTitle className="text-[17px]">{editing ? 'Edit transaction' : 'New transaction'}</SheetTitle>
-        <SheetDescription>{editing ? 'Balances update as soon as you save.' : 'Last used account and category are preselected.'}</SheetDescription>
+        <SheetTitle className="text-[17px]">{editing ? ui.transactionForm.editTitle : ui.transactionForm.newTitle}</SheetTitle>
+        <SheetDescription>{editing ? ui.transactionForm.editHint : ui.transactionForm.newHint}</SheetDescription>
       </SheetHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-6 pb-5">
-        <ToggleGroup type="single" value={form.type} onValueChange={changeType} aria-label="Type" spacing={1}
+        <ToggleGroup type="single" value={form.type} onValueChange={changeType} aria-label={ui.transactions.type} spacing={1}
           className="grid w-full grid-cols-3 rounded-lg bg-muted p-[3px]">
           {(['Expense', 'Income', 'Transfer'] as const).map((t) => (
             <ToggleGroupItem key={t} value={t} className="h-8 rounded-md data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:shadow-sm">
-              {t}
+              {ui.common.types[t]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
 
         <div className="grid gap-1.5">
-          <Label htmlFor="txn-amount">Amount</Label>
+          <Label htmlFor="txn-amount">{ui.transactionForm.amount}</Label>
           <div className="flex h-16 items-center gap-2 rounded-[10px] border-2 border-input px-4 focus-within:border-foreground">
             <span className="text-2xl text-muted-foreground" aria-hidden>฿</span>
             <input id="txn-amount" ref={amountInput} autoFocus inputMode="decimal" autoComplete="off" placeholder="0.00" value={form.amount}
@@ -175,13 +176,13 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
         {isTransfer ? (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <AccountSelect id="txn-from" label="From" value={form.accountId} accounts={accountChoices} onChange={(accountId) => set({ accountId })} />
-              <AccountSelect id="txn-to" label="To" value={form.toAccountId} accounts={accountChoices.filter((a) => a.id !== form.accountId)}
+              <AccountSelect id="txn-from" label={ui.transactionForm.from} value={form.accountId} accounts={accountChoices} onChange={(accountId) => set({ accountId })} />
+              <AccountSelect id="txn-to" label={ui.transactionForm.to} value={form.toAccountId} accounts={accountChoices.filter((a) => a.id !== form.accountId)}
                 onChange={(toAccountId) => set({ toAccountId })} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="txn-fee">
-                Fee <span className="font-normal text-muted-foreground">(optional, saved as Fees &amp; Charges on the From account)</span>
+                {ui.transactionForm.fee} <span className="font-normal text-muted-foreground">{ui.transactionForm.feeHint}</span>
               </Label>
               <Input id="txn-fee" inputMode="decimal" placeholder="0.00" className="tabular-nums" value={form.fee} aria-invalid={!feeOk}
                 onChange={(e) => set({ fee: e.target.value.trim() })} />
@@ -191,7 +192,7 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
           <>
             <div className="grid gap-2">
               <div className="flex items-baseline justify-between">
-                <span className="text-sm font-medium" id="txn-category-label">Category</span>
+                <span className="text-sm font-medium" id="txn-category-label">{ui.transactionForm.category}</span>
                 <AllCategories categories={categoryChoices} onPick={(categoryId) => set({ categoryId })} />
               </div>
               <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-labelledby="txn-category-label">
@@ -205,32 +206,32 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
                 ))}
               </div>
             </div>
-            <AccountSelect id="txn-account" label="Account" value={form.accountId} accounts={accountChoices} onChange={(accountId) => set({ accountId })} />
+            <AccountSelect id="txn-account" label={ui.transactionForm.account} value={form.accountId} accounts={accountChoices} onChange={(accountId) => set({ accountId })} />
           </>
         )}
 
         <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
-          <DateField id="txn-date" label="Date" value={form.date} onChange={(date) => set({ date })} />
+          <DateField id="txn-date" label={ui.transactionForm.date} value={form.date} onChange={(date) => set({ date })} />
           <div className="grid gap-1.5">
-            <Label htmlFor="txn-time">Time</Label>
+            <Label htmlFor="txn-time">{ui.transactionForm.time}</Label>
             <Input id="txn-time" type="time" className="tabular-nums" value={form.time} onChange={(e) => set({ time: e.target.value })} />
           </div>
         </div>
 
         <div className="grid gap-1.5">
-          <Label htmlFor="txn-note">Note</Label>
+          <Label htmlFor="txn-note">{ui.transactionForm.note}</Label>
           <Input id="txn-note" maxLength={200} value={form.note} onChange={(e) => set({ note: e.target.value })} />
         </div>
       </div>
 
       <SheetFooter className="flex-row items-center gap-2 border-t px-6 py-4">
         <Button type="submit" disabled={!valid || saving}>
-          Save <kbd className="rounded border border-current px-1 text-[11px] opacity-70">Ctrl ↵</kbd>
+          {ui.common.save} <kbd className="rounded border border-current px-1 text-[11px] opacity-70">Ctrl ↵</kbd>
         </Button>
         {!editing && (
-          <Button type="submit" name="another" variant="outline" disabled={!valid}>Save &amp; add another</Button>
+          <Button type="submit" name="another" variant="outline" disabled={!valid}>{ui.transactionForm.saveAndAdd}</Button>
         )}
-        <Button type="button" variant="ghost" className="ml-auto text-muted-foreground" onClick={onCancel}>Cancel</Button>
+        <Button type="button" variant="ghost" className="ml-auto text-muted-foreground" onClick={onCancel}>{ui.common.cancel}</Button>
       </SheetFooter>
     </form>
   )
@@ -261,13 +262,13 @@ function AccountSelect({ id, label, value, accounts, onChange }:
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="w-full"><SelectValue placeholder="Choose an account" /></SelectTrigger>
+        <SelectTrigger id={id} className="w-full"><SelectValue placeholder={ui.transactionForm.chooseAccount} /></SelectTrigger>
         <SelectContent>
           {accounts.map((a) => (
             <SelectItem key={a.id} value={a.id}>
               {a.name}
               <span className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">
-                {ACCOUNT_TYPE_LABELS[a.type]} · {formatMoney(a.balance)}
+                {ui.accounts.types[a.type]} · {formatMoney(a.balance)}
               </span>
             </SelectItem>
           ))}
@@ -282,13 +283,13 @@ function AllCategories({ categories, onPick }: { categories: Category[]; onPick:
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-[13px] text-muted-foreground">All categories ›</Button>
+        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-[13px] text-muted-foreground">{ui.transactionForm.allCategories}</Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-0">
         <Command>
-          <CommandInput placeholder="Search categories…" />
+          <CommandInput placeholder={ui.transactionForm.searchCategories} />
           <CommandList>
-            <CommandEmpty>No category found.</CommandEmpty>
+            <CommandEmpty>{ui.transactionForm.noCategory}</CommandEmpty>
             {categories.map((c) => (
               <CommandItem key={c.id} value={c.name} onSelect={() => { onPick(c.id); setOpen(false) }}>
                 <CategoryIcon icon={c.icon} color={c.color} className="size-6" />

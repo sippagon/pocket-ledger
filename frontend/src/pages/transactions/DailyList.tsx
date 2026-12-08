@@ -12,8 +12,9 @@ import type { Category } from '@/lib/api/categories'
 import type { Transaction } from '@/lib/api/transactions'
 import { formatMoney } from '@/lib/money'
 import { fromIsoDate } from '@/lib/period'
-import { cn, plural } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import type { Day } from './days'
+import { ui } from '@/lib/i18n'
 
 export type Lookups = { accounts: Map<string, Account>; categories: Map<string, Category> }
 
@@ -23,8 +24,8 @@ export type RowActions = {
   onDelete: (t: Transaction) => void
 }
 
-const weekday = (date: string) => fromIsoDate(date).toLocaleDateString('en-US', { weekday: 'long' })
-const monthYear = (date: string) => fromIsoDate(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+const weekday = (date: string) => fromIsoDate(date).toLocaleDateString(ui.locale, { weekday: 'long' })
+const monthYear = (date: string) => fromIsoDate(date).toLocaleDateString(ui.locale, { month: 'short', year: 'numeric' })
 
 /**
  * Collapsible days (§9.1): today open, the rest closed. The parent remounts it per period, which resets the state.
@@ -38,11 +39,11 @@ export function DailyList({ days, today, actions, ...lookups }: { days: Day[]; t
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center gap-3 py-2 pr-2 pl-4">
-        <span className="text-[13px] text-muted-foreground">{plural(days.length, 'day')} · {openCount} expanded</span>
+        <span className="text-[13px] text-muted-foreground">{ui.transactions.dayCount(days.length, openCount)}</span>
         <Button variant="outline" size="sm" className="ml-auto"
           onClick={() => setOpen(Object.fromEntries(days.map((d) => [d.date, !allOpen])))}>
           {allOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
-          {allOpen ? 'Collapse all' : 'Expand all'}
+          {allOpen ? ui.transactions.collapseAll : ui.transactions.expandAll}
         </Button>
       </div>
 
@@ -55,8 +56,8 @@ export function DailyList({ days, today, actions, ...lookups }: { days: Day[]; t
               <ChevronRightIcon className={cn('size-4 text-muted-foreground transition-transform', expanded && 'rotate-90')} aria-hidden />
               <span className="w-[26px] text-lg font-semibold tabular-nums">{day.date.slice(8)}</span>
               <span className="text-[13px] text-muted-foreground">{weekday(day.date)} · {monthYear(day.date)}</span>
-              {day.date === today && <Badge>Today</Badge>}
-              {!expanded && <span className="text-xs text-muted-foreground">· {plural(day.rows.length, 'transaction')}</span>}
+              {day.date === today && <Badge>{ui.common.today}</Badge>}
+              {!expanded && <span className="text-xs text-muted-foreground">· {ui.common.transactions(day.rows.length)}</span>}
               <span className="ml-auto text-[13px] text-income tabular-nums">
                 {day.incomeCount > 0 && formatMoney(day.income, { signed: true })}
               </span>
@@ -79,7 +80,7 @@ export function TransactionRow({ txn, actions, accounts, categories }: { txn: Tr
   const category = txn.categoryId ? categories.get(txn.categoryId) : undefined
   const isTransfer = txn.type === 'Transfer'
   const title = isTransfer ? `${account} → ${accounts.get(txn.toAccountId ?? '')?.name ?? '—'}` : category?.name ?? '—'
-  const note = isTransfer ? ['Transfer', txn.note].filter(Boolean).join(' · ') : txn.note
+  const note = isTransfer ? [ui.common.types.Transfer, txn.note].filter(Boolean).join(' · ') : txn.note
   // Amounts carry a sign as well as a color (§4 accessibility); transfers are unsigned and muted.
   const amount = new Decimal(txn.amount)
   const [shown, tone] = txn.type === 'Income'
@@ -90,7 +91,7 @@ export function TransactionRow({ txn, actions, accounts, categories }: { txn: Tr
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_32px] items-center gap-2 border-t pr-2 hover:bg-muted/60">
     <button type="button" disabled={txn.pending} onClick={() => actions.onEdit(txn)}
-      aria-label={`${title}, ${shown}${txn.pending ? ', syncing' : ''}`}
+      aria-label={ui.transactions.row(title, shown, !!txn.pending)}
       className="grid w-full grid-cols-[36px_minmax(0,1.4fr)_minmax(0,1fr)_64px_140px] items-center gap-3 py-2.5 pl-4 text-left disabled:cursor-default">
       {isTransfer || !category
         ? <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground"><ArrowLeftRightIcon className="size-4" aria-hidden /></span>
@@ -102,22 +103,22 @@ export function TransactionRow({ txn, actions, accounts, categories }: { txn: Tr
       <span><Badge variant="outline" className="max-w-full truncate">{account}</Badge></span>
       <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground tabular-nums">
         {txn.time.slice(0, 5)}
-        {txn.pending && <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground" title="Syncing" />}
+        {txn.pending && <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground" title={ui.transactions.syncing} />}
       </span>
       <span className={cn('text-right text-sm font-semibold tabular-nums', tone)}>{shown}</span>
     </button>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" disabled={txn.pending}
-          aria-label={`Actions for ${title}, ${shown}`}>
+          aria-label={ui.transactions.rowActions(title, shown)}>
           <MoreHorizontalIcon />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => actions.onEdit(txn)}>Edit</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => actions.onDuplicate(txn)}>Duplicate to today</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => actions.onEdit(txn)}>{ui.common.edit}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => actions.onDuplicate(txn)}>{ui.transactions.duplicate}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={() => actions.onDelete(txn)}>Delete</DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" onSelect={() => actions.onDelete(txn)}>{ui.common.delete}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     </div>

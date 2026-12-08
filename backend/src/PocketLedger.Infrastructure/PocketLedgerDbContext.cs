@@ -90,6 +90,8 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
             e.HasIndex(t => new { t.UserId, t.TxnDate }, "IX_Txn_User_Date")
                 .IsDescending(false, true)
                 .IncludeProperties(t => new { t.Type, t.Amount, t.AccountId, t.ToAccountId, t.CategoryId, t.IsDeleted });
+            // Only Trash rows: the purge on every /me (TransactionService.PurgeTrashAsync) seeks a handful of rows.
+            e.HasIndex(t => new { t.UserId, t.DeletedAtUtc }, "IX_Txn_Trash").HasFilter("[IsDeleted] = 1");
             e.HasIndex(t => new { t.UserId, t.ImportBatchId }, "IX_Txn_ImportBatch").HasFilter("[ImportBatchId] IS NOT NULL");
             e.HasIndex(t => new { t.UserId, t.ImportHash }, "UX_Txn_ImportHash")
                 .IsUnique()

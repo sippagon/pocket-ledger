@@ -4,8 +4,6 @@ import type { Money } from '@/lib/money'
 
 export type AccountType = 'Bank' | 'CreditCard' | 'EWallet'
 
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = { Bank: 'Bank', CreditCard: 'Credit Card', EWallet: 'E-Wallet' }
-
 export type Account = {
   id: string
   name: string

@@ -7,7 +7,6 @@ import type { Money } from '@/lib/money'
 
 export type ImportMode = 'Merge' | 'ReplaceRange' | 'ReplaceAll'
 
-export const IMPORT_MODE_LABELS: Record<ImportMode, string> = { Merge: 'Merge', ReplaceRange: 'Replace date range', ReplaceAll: 'Replace all' }
 export type MappingAction = 'Existing' | 'Create' | 'Exclude'
 
 export type NameMatch = { name: string; kind: CategoryKind | null; rows: number; matchId: string | null; matchArchived: boolean }

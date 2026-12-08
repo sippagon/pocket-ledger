@@ -6,16 +6,17 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMonthlySummary } from '@/lib/api/summary'
 import { formatMoney } from '@/lib/money'
 import type { Period } from '@/lib/period'
+import { ui } from '@/lib/i18n'
 
 type Point = { month: number; name: string; income: number; expense: number; incomeLabel: string; expenseLabel: string; net: Decimal }
 
 const SERIES = [
-  { key: 'income', label: 'Income', color: 'var(--income)' },
-  { key: 'expense', label: 'Expense', color: 'var(--expense)' },
+  { key: 'income', label: ui.common.types.Income, color: 'var(--income)' },
+  { key: 'expense', label: ui.common.types.Expense, color: 'var(--expense)' },
 ] as const
 
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
-const monthName = (month: number, style: 'short' | 'long') => new Date(2000, month - 1, 1).toLocaleDateString('en-US', { month: style })
+const compact = new Intl.NumberFormat(ui.locale, { notation: 'compact', maximumFractionDigits: 1 })
+const monthName = (month: number, style: 'short' | 'long') => new Date(2000, month - 1, 1).toLocaleDateString(ui.locale, { month: style })
 
 function PointTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: unknown }[] }) {
   const point = active ? (payload?.[0]?.payload as Point | undefined) : undefined
@@ -31,7 +32,7 @@ function PointTooltip({ active, payload }: { active?: boolean; payload?: readonl
         </div>
       ))}
       <div className="flex border-t pt-1">
-        <span className="text-muted-foreground">Net</span>
+        <span className="text-muted-foreground">{ui.common.net}</span>
         <span className="ml-auto pl-3">{formatMoney(point.net, { signed: true })}</span>
       </div>
     </div>
@@ -54,8 +55,8 @@ export function YearTrend({ period, onPick }: { period: Period; onPick: (month: 
     <Card className="gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <span className="text-[13px] text-muted-foreground">Income & expense · {period.year}</span>
-          <span className="text-xs text-muted-foreground">Each month of the year · click a month to open it</span>
+          <span className="text-[13px] text-muted-foreground">{ui.stats.trendTitle(period.year)}</span>
+          <span className="text-xs text-muted-foreground">{ui.stats.trendHint}</span>
         </div>
         {/* Legend: identity never rests on line color alone. */}
         <div className="flex gap-3 text-xs">

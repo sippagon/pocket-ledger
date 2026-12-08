@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { ACCOUNT_TYPE_LABELS, useSaveAccount, type Account, type AccountType } from '@/lib/api/accounts'
+import { useSaveAccount, type Account, type AccountType } from '@/lib/api/accounts'
 import { isMoneyInput } from '@/lib/money'
+import { ui } from '@/lib/i18n'
 
 /** Cards are entered as "amount owed" (positive) and stored negative (§5.2, §9.4 S5). */
 function toForm(account?: Account) {
@@ -52,22 +53,22 @@ export function AccountDialog({ account, open, onOpenChange }: { account?: Accou
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-5">
           <DialogHeader>
-            <DialogTitle>{account ? 'Edit account' : 'Add account'}</DialogTitle>
-            <DialogDescription>Balances are calculated from the opening balance and your transactions.</DialogDescription>
+            <DialogTitle>{account ? ui.accounts.editTitle : ui.accounts.add}</DialogTitle>
+            <DialogDescription>{ui.accounts.dialogHint}</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="account-name">Name</Label>
+            <Label htmlFor="account-name">{ui.accounts.name}</Label>
             <Input id="account-name" value={form.name} maxLength={100} autoFocus
               onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="account-type">Type</Label>
+            <Label htmlFor="account-type">{ui.accounts.type}</Label>
             <Select value={form.type} onValueChange={(type) => setForm({ ...form, type: type as AccountType })}>
               <SelectTrigger id="account-type" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {Object.entries(ACCOUNT_TYPE_LABELS).map(([value, label]) => (
+                {Object.entries(ui.accounts.types).map(([value, label]) => (
                   <SelectItem key={value} value={value}>{label}</SelectItem>
                 ))}
               </SelectContent>
@@ -75,16 +76,16 @@ export function AccountDialog({ account, open, onOpenChange }: { account?: Accou
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="account-opening">{isCard ? 'Amount owed at start' : 'Opening balance'}</Label>
+            <Label htmlFor="account-opening">{isCard ? ui.accounts.owedAtStart : ui.accounts.opening}</Label>
             <Input id="account-opening" inputMode="decimal" placeholder="0.00" className="tabular-nums"
               value={form.opening} aria-invalid={!isAmount(form.opening)}
               onChange={(e) => setForm({ ...form, opening: e.target.value.trim() })} />
-            {isCard && <p className="text-xs text-muted-foreground">Enter what you owe as a positive number. Use a negative number for a credit balance.</p>}
+            {isCard && <p className="text-xs text-muted-foreground">{ui.accounts.owedHint}</p>}
           </div>
 
           {isCard && (
             <div className="grid gap-2">
-              <Label htmlFor="account-limit">Credit limit (optional)</Label>
+              <Label htmlFor="account-limit">{ui.accounts.creditLimit}</Label>
               <Input id="account-limit" inputMode="decimal" placeholder="0.00" className="tabular-nums"
                 value={form.limit} aria-invalid={!limitOk}
                 onChange={(e) => setForm({ ...form, limit: e.target.value.trim() })} />
@@ -93,16 +94,16 @@ export function AccountDialog({ account, open, onOpenChange }: { account?: Accou
 
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="account-networth" className="flex-col items-start gap-1">
-              Include in net worth
-              <span className="text-xs font-normal text-muted-foreground">Turn off for accounts you only track.</span>
+              {ui.accounts.includeInNetWorth}
+              <span className="text-xs font-normal text-muted-foreground">{ui.accounts.includeHint}</span>
             </Label>
             <Switch id="account-networth" checked={form.includeInNetWorth}
               onCheckedChange={(includeInNetWorth) => setForm({ ...form, includeInNetWorth })} />
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={!valid || save.isPending}>{account ? 'Save' : 'Add account'}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{ui.common.cancel}</Button>
+            <Button type="submit" disabled={!valid || save.isPending}>{account ? ui.common.save : ui.accounts.add}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -5,6 +5,9 @@ public enum TransactionType : byte { Income = 1, Expense = 2, Transfer = 3 }
 /// <summary>§5.2. Validation (B1–B6) lives in TransactionService; the DB checks the shape too (CK_Txn_Shape).</summary>
 public sealed class Transaction : Entity
 {
+    /// <summary>How long a row stays in Trash before it is deleted for good (§4).</summary>
+    public static readonly TimeSpan TrashRetention = TimeSpan.FromDays(30);
+
     public TransactionType Type { get; set; }
     /// <summary>Local Asia/Bangkok date and time (§4).</summary>
     public DateOnly TxnDate { get; set; }
