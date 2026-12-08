@@ -13,8 +13,10 @@ import { ApiError } from '@/lib/api/client'
 import { getAccount, msalInstance } from '@/lib/auth/msal'
 import { ThemeProvider } from '@/lib/theme'
 import { AccountsPage } from '@/pages/accounts/AccountsPage'
+import { BudgetsPage } from '@/pages/budgets/BudgetsPage'
 import { CategoriesPage } from '@/pages/categories/CategoriesPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { RecurringPage } from '@/pages/recurring/RecurringPage'
 import { ImportExportPage } from '@/pages/import/ImportExportPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { TransactionsPage } from '@/pages/transactions/TransactionsPage'
@@ -64,7 +66,9 @@ export default function App() {
                   <Route element={<AppShell />}>
                     <Route path="/" element={<TransactionsPage />} />
                     <Route path="/stats" element={<Suspense><StatsPage /></Suspense>} />
+                    <Route path="/budgets" element={<BudgetsPage />} />
                     <Route path="/accounts" element={<AccountsPage />} />
+                    <Route path="/recurring" element={<RecurringPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />
                     <Route path="/import" element={<ImportExportPage />} />
                     <Route path="/settings" element={<SettingsPage />} />

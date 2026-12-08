@@ -26,6 +26,9 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<ImportPreview> ImportPreviews => Set<ImportPreview>();
+    public DbSet<TransactionTemplate> Templates => Set<TransactionTemplate>();
+    public DbSet<RecurringRule> RecurringRules => Set<RecurringRule>();
+    public DbSet<Budget> Budgets => Set<Budget>();
 
     /// <summary>Transactions with Trash included (the user filter still applies): for in-use checks and merges.</summary>
     public IQueryable<Transaction> TransactionsIncludingTrash => Transactions.IgnoreQueryFilters([SoftDeleteFilter]);
@@ -65,6 +68,7 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
         });
 
         ConfigureImports(model);
+        ConfigurePlanning(model);
 
         model.Entity<Transaction>(e =>
         {
@@ -108,6 +112,39 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
             e.HasIndex(b => new { b.UserId, b.CreatedAtUtc });
         });
         model.Entity<ImportPreview>(e => e.Property(p => p.FileName).HasMaxLength(260));
+    }
+
+    private static void ConfigurePlanning(ModelBuilder model)
+    {
+        model.Entity<TransactionTemplate>(e =>
+        {
+            ConfigureDraft(e);
+            e.Property(t => t.Name).HasMaxLength(60);
+        });
+        model.Entity<RecurringRule>(e =>
+        {
+            ConfigureDraft(e);
+            e.Property(r => r.Time).HasColumnType("time(0)");
+            e.HasIndex(r => new { r.UserId, r.NextDate });
+        });
+        model.Entity<Budget>(e =>
+        {
+            e.Property(b => b.Amount).HasPrecision(19, 4);
+            // A budget means nothing without its category; one per category, and one total (null).
+            e.HasOne<Category>().WithMany().HasForeignKey(b => b.CategoryId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(b => new { b.UserId, b.CategoryId }).IsUnique().HasFilter(null);
+        });
+    }
+
+    /// <summary>Templates and rules point at master data like transactions do: it can't be deleted while in use.</summary>
+    private static void ConfigureDraft<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : TransactionDraft
+    {
+        e.Property(d => d.Amount).HasPrecision(19, 4);
+        e.Property(d => d.Fee).HasPrecision(19, 4);
+        e.Property(d => d.Note).HasMaxLength(200);
+        e.HasOne<Account>().WithMany().HasForeignKey(d => d.AccountId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<Account>().WithMany().HasForeignKey(d => d.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<Category>().WithMany().HasForeignKey(d => d.CategoryId).OnDelete(DeleteBehavior.Restrict);
     }
 
     /// <summary>Applied to every <see cref="Entity"/>, so a new table can't be left unfiltered.</summary>

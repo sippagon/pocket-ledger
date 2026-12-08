@@ -29,7 +29,8 @@ public sealed class SettingsService(PocketLedgerDbContext db, UserProvisioning p
     }
 
     /// <summary>
-    /// Deletes everything the signed-in user has (transactions including Trash, accounts, categories, imports,
+    /// Deletes everything the signed-in user has (transactions including Trash, templates, recurring rules, budgets,
+    /// accounts, categories, imports,
     /// settings) in one DB transaction, then provisions a fresh start: default settings and the 29 default categories.
     /// The query filters keep it to this user.
     /// </summary>
@@ -38,7 +39,10 @@ public sealed class SettingsService(PocketLedgerDbContext db, UserProvisioning p
         await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            await db.TransactionsIncludingTrash.ExecuteDeleteAsync(ct); // before accounts and categories (restrict FKs)
+            await db.TransactionsIncludingTrash.ExecuteDeleteAsync(ct); // these four before accounts and categories (FKs)
+            await db.Templates.ExecuteDeleteAsync(ct);
+            await db.RecurringRules.ExecuteDeleteAsync(ct);
+            await db.Budgets.ExecuteDeleteAsync(ct);
             await db.Accounts.ExecuteDeleteAsync(ct);
             await db.Categories.ExecuteDeleteAsync(ct);
             await db.ImportBatches.ExecuteDeleteAsync(ct);

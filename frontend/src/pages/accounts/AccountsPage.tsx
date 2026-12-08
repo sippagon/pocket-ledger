@@ -21,6 +21,7 @@ import {
 import { formatMoney, sumMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { AccountDialog } from './AccountDialog'
+import { ReconcileDialog } from './ReconcileDialog'
 import { ui } from '@/lib/i18n'
 
 const GROUPS: { type: AccountType; icon: LucideIcon }[] = [
@@ -29,9 +30,9 @@ const GROUPS: { type: AccountType; icon: LucideIcon }[] = [
   { type: 'EWallet', icon: WalletIcon },
 ]
 
-type RowProps = { account: Account; onEdit: () => void; onArchive: () => void; onDelete: () => void }
+type RowProps = { account: Account; onEdit: () => void; onReconcile: () => void; onArchive: () => void; onDelete: () => void }
 
-function AccountRow({ account, onEdit, onArchive, onDelete }: RowProps) {
+function AccountRow({ account, onEdit, onReconcile, onArchive, onDelete }: RowProps) {
   const balance = new Decimal(account.balance)
   const isCard = account.type === 'CreditCard'
   const owed = new Decimal(account.owed ?? 0)
@@ -75,6 +76,7 @@ function AccountRow({ account, onEdit, onArchive, onDelete }: RowProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onEdit}>{ui.common.edit}</DropdownMenuItem>
+          <DropdownMenuItem disabled={account.isArchived} onSelect={onReconcile}>{ui.reconcile.menu}</DropdownMenuItem>
           <DropdownMenuItem onSelect={onArchive}>{account.isArchived ? ui.masterData.unarchive : ui.masterData.archive}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={onDelete}>{ui.common.delete}</DropdownMenuItem>
@@ -92,6 +94,7 @@ export function AccountsPage() {
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
   const [confirm, setConfirm] = useState<{ account: Account; message: string } | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
+  const [reconciling, setReconciling] = useState<Account | null>(null)
 
   // §5.4: net worth counts active accounts that are included in it.
   const counted = (accounts ?? []).filter((a) => !a.isArchived && a.includeInNetWorth).map((a) => new Decimal(a.balance))
@@ -159,7 +162,7 @@ export function AccountsPage() {
               </div>
               {rows.map((account) => (
                 <AccountRow key={account.id} account={account}
-                  onEdit={() => setEditing(account)} onArchive={() => toggleArchive(account)}
+                  onEdit={() => setEditing(account)} onReconcile={() => setReconciling(account)} onArchive={() => toggleArchive(account)}
                   onDelete={() => setDeleting(account)} />
               ))}
             </section>
@@ -171,6 +174,8 @@ export function AccountsPage() {
           <span>{ui.accounts.formula}</span>
         </div>
       </main>
+
+      {reconciling && <ReconcileDialog account={reconciling} onClose={() => setReconciling(null)} />}
 
       {editing && (
         <AccountDialog key={editing === 'new' ? 'new' : editing.id} open

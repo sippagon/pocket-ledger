@@ -1,6 +1,7 @@
 import { plural } from '@/lib/utils'
 import type { AccountType } from '@/lib/api/accounts'
 import type { ImportMode } from '@/lib/api/imports'
+import type { RepeatFrequency } from '@/lib/api/planning'
 import type { TransactionType } from '@/lib/api/transactions'
 
 /** English UI text. Keys group by screen; functions build sentences that need numbers or names. */
@@ -47,7 +48,9 @@ export const en = {
     data: 'Data',
     transactions: 'Transactions',
     stats: 'Stats',
+    budgets: 'Budgets',
     accounts: 'Accounts',
+    recurring: 'Recurring',
     categories: 'Categories',
     importExport: 'Import / Export',
     settings: 'Settings',
@@ -133,6 +136,47 @@ export const en = {
     added: 'Transaction added',
     saved: 'Transaction saved',
     savedWithWarnings: (warnings: string[]) => `Saved. ${warnings.join(' ')}`,
+    // Templates
+    templates: 'Templates',
+    template: 'Template',
+    saveTemplate: 'Save as template',
+    templateSaved: 'Template saved',
+    deleteTemplate: (name: string) => `Delete template ${name}`,
+    // Repeating
+    repeat: 'Repeat',
+    never: 'Never',
+    every: 'Every',
+    until: 'Until',
+    optional: '(optional)',
+    starts: 'Starts',
+    newRuleTitle: 'New recurring transaction',
+    editRuleTitle: 'Edit recurring transaction',
+    ruleHint: 'Each date it falls on becomes a transaction, up to today, when you open the app.',
+    ruleSaved: 'Recurring transaction saved',
+  },
+
+  recurring: {
+    title: 'Recurring',
+    add: 'Add recurring',
+    frequencies: { Daily: 'Daily', Weekly: 'Weekly', Monthly: 'Monthly', Yearly: 'Yearly' } satisfies Record<RepeatFrequency, string>,
+    units: {
+      Daily: (n: number) => (n === 1 ? 'day' : 'days'),
+      Weekly: (n: number) => (n === 1 ? 'week' : 'weeks'),
+      Monthly: (n: number) => (n === 1 ? 'month' : 'months'),
+      Yearly: (n: number) => (n === 1 ? 'year' : 'years'),
+    } satisfies Record<RepeatFrequency, (n: number) => string>,
+    /** "Every month", "Every 2 weeks". */
+    schedule: (interval: number, unit: string) => (interval === 1 ? `Every ${unit}` : `Every ${interval} ${unit}`),
+    from: (date: string) => `from ${date}`,
+    until: (date: string) => `until ${date}`,
+    columns: { what: 'Transaction', schedule: 'Schedule', next: 'Next', amount: 'Amount' },
+    ended: 'Ended',
+    paused: 'Paused: account or category archived',
+    empty: 'No recurring transactions yet. Rent, subscriptions and salary are good ones to add.',
+    hint: 'Each date a rule falls on becomes an ordinary transaction, up to today, when you open the app. Editing a rule changes only the ones still to come; deleting it keeps the ones already made.',
+    deleteTitle: 'Delete this recurring transaction?',
+    deleteText: 'No more transactions will be made from it. The ones already made stay.',
+    deleted: 'Recurring transaction deleted',
   },
 
   stats: {
@@ -202,6 +246,42 @@ export const en = {
     creditLimit: 'Credit limit (optional)',
     includeInNetWorth: 'Include in net worth',
     includeHint: 'Turn off for accounts you only track.',
+  },
+
+  reconcile: {
+    menu: 'Reconcile…',
+    title: (name: string) => `Reconcile ${name}`,
+    hint: 'Enter the balance your bank or card shows today. The difference is added as a Balance Adjustment, so your history stays as it is.',
+    balanceNow: 'Balance today',
+    owedNow: 'Amount owed today',
+    inLedger: (amount: string) => `In Pocket Ledger: ${amount}`,
+    adjustment: (amount: string) => `adjustment ${amount}`,
+    matches: 'already matches',
+    submit: 'Reconcile',
+    done: (name: string, amount: string) => `${name} adjusted by ${amount}`,
+  },
+
+  budgets: {
+    title: 'Budgets',
+    total: 'All spending',
+    totalHint: 'Every expense this month, budgeted or not',
+    columns: { category: 'Category', progress: 'This month', spent: 'Spent', budget: 'Monthly budget' },
+    none: 'No budget',
+    left: (amount: string, percent: string) => `${amount} left · ${percent}% used`,
+    over: (amount: string) => `Over by ${amount}`,
+    used: (name: string) => `${name}: share of budget used`,
+    amountFor: (name: string) => `Monthly budget for ${name}`,
+    hint: 'The same amounts apply to every month, counted from your month start day. Leave a field empty for no budget.',
+    saved: 'Budgets saved',
+    // Split
+    split: 'Split total…',
+    splitNeedsTotal: 'Enter an All spending budget first',
+    splitTitle: (total: string) => `Split ${total} by category`,
+    splitHint: 'Give each category a share of the total. Amounts are rounded to whole baht; Apply fills the budgets, then Save keeps them.',
+    shareFor: (name: string) => `Share for ${name}`,
+    allocated: (percent: string, rest: string) => `Allocated ${percent}% · ${rest} unallocated`,
+    overAllocated: (percent: string) => `Allocated ${percent}%: more than the total`,
+    apply: 'Apply',
   },
 
   categories: {

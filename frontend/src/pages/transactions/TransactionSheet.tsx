@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { StarIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { DateField } from '@/components/DateField'
@@ -13,6 +14,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { Account } from '@/lib/api/accounts'
 import type { Category } from '@/lib/api/categories'
 import {
+  draftOf, useDeleteTemplate, useSaveRecurring, useSaveTemplate, useTemplates, type Draft, type RecurringRule, type RepeatFrequency,
+  type Schedule,
+} from '@/lib/api/planning'
+import {
   useDeleteTransaction, useSaveTransaction, type SaveTransaction, type Transaction,
   type TransactionType,
 } from '@/lib/api/transactions'
@@ -21,8 +26,13 @@ import { ledgerNow } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { ui } from '@/lib/i18n'
 
-/** Edit an existing transaction, or start a new one (optionally from a template, e.g. Duplicate). */
-export type SheetRequest = { transaction?: Transaction; template?: Partial<SaveTransaction> }
+/**
+ * Edit an existing transaction, or start a new one (optionally from a template, e.g. Duplicate). A new one can repeat,
+ * which saves a recurring rule instead; `rule` edits one, `repeat` starts a new one already repeating.
+ */
+export type SheetRequest = { transaction?: Transaction; template?: Partial<SaveTransaction>; rule?: RecurringRule; repeat?: RepeatFrequency }
+
+const FREQUENCIES = Object.keys(ui.recurring.frequencies) as RepeatFrequency[]
 
 type Lookups = { accounts: Account[]; categories: Category[] }
 
@@ -36,6 +46,10 @@ type Form = {
   time: string
   note: string
   fee: string
+  /** '' = doesn't repeat. */
+  repeat: RepeatFrequency | ''
+  interval: string
+  endDate: string
 }
 
 const LAST_USED = 'pocket-ledger-last-used'
@@ -62,8 +76,20 @@ export function TransactionSheet({ request, onClose, ...lookups }: { request: Sh
     else toast.success(isNew ? ui.transactionForm.added : ui.transactionForm.saved, { action: undo })
   })
 
-  /** Returns at once for new rows: they're optimistic (§7.4), so the sheet doesn't wait for the API. */
-  const submit = (body: SaveTransaction, addAnother: boolean) => {
+  const saveRule = useSaveRecurring()
+  const saveTemplate = useSaveTemplate()
+
+  /** Returns at once for new rows: they're optimistic (§7.4), so the sheet doesn't wait for the API. Rules wait. */
+  const submit = (body: SaveTransaction, addAnother: boolean, schedule?: Schedule) => {
+    if (schedule) {
+      saveRule.mutate({ id: request?.rule?.id, ...draftOf(body), ...schedule }, {
+        onSuccess: () => {
+          toast.success(ui.transactionForm.ruleSaved)
+          onClose()
+        },
+      })
+      return
+    }
     const editing = request?.transaction
     if (editing) {
       save.mutate({ id: editing.id, version: editing.version, ...body }, { onSuccess: onClose })
@@ -77,8 +103,11 @@ export function TransactionSheet({ request, onClose, ...lookups }: { request: Sh
     <Sheet open={!!request} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-[440px] gap-0 data-[side=right]:sm:max-w-[440px]">
         {request && (
-          <TransactionForm key={request.transaction?.id ?? 'new'} request={request}
-            saving={save.isPending && !!request.transaction} onSubmit={submit} onCancel={onClose} {...lookups} />
+          <TransactionForm key={request.transaction?.id ?? request.rule?.id ?? 'new'} request={request}
+            saving={(save.isPending && !!request.transaction) || saveRule.isPending} onSubmit={submit} onCancel={onClose}
+            onSaveTemplate={(body) => saveTemplate.mutate({ ...draftOf(body), name: templateName(body, lookups) },
+              { onSuccess: () => toast.success(ui.transactionForm.templateSaved) })}
+            {...lookups} />
         )}
       </SheetContent>
     </Sheet>
@@ -88,13 +117,15 @@ export function TransactionSheet({ request, onClose, ...lookups }: { request: Sh
 type FormProps = Lookups & {
   request: SheetRequest
   saving: boolean
-  onSubmit: (body: SaveTransaction, addAnother: boolean) => void
+  onSubmit: (body: SaveTransaction, addAnother: boolean, schedule?: Schedule) => void
+  onSaveTemplate: (body: SaveTransaction) => void
   onCancel: () => void
 }
 
-function TransactionForm({ request, saving, onSubmit, onCancel, accounts, categories }: FormProps) {
+function TransactionForm({ request, saving, onSubmit, onSaveTemplate, onCancel, accounts, categories }: FormProps) {
   const editing = request.transaction
-  const [form, setForm] = useState(() => initialForm(editing ?? request.template, accounts, categories))
+  const rule = request.rule
+  const [form, setForm] = useState(() => initialForm(request, accounts, categories))
   const amountInput = useRef<HTMLInputElement>(null)
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }))
 
@@ -106,8 +137,11 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
   const grid = categoryChoices.slice(0, 8)
   if (selected && !grid.includes(selected)) grid.splice(7, 1, selected)
 
+  const repeats = form.repeat !== ''
   const feeOk = form.fee === '' || isMoneyInput(form.fee)
-  const valid = isMoneyInput(form.amount) && Number(form.amount) > 0 && !!form.accountId && !!form.date && !!form.time && feeOk
+  const intervalOk = /^\d{1,3}$/.test(form.interval) && Number(form.interval) >= 1 && Number(form.interval) <= 365
+  const scheduleOk = !repeats || (intervalOk && (form.endDate === '' || form.endDate >= form.date))
+  const valid = isMoneyInput(form.amount) && Number(form.amount) > 0 && !!form.accountId && !!form.date && !!form.time && feeOk && scheduleOk
     && (isTransfer ? !!form.toAccountId && form.toAccountId !== form.accountId : !!selected)
 
   const changeType = (value: string) => {
@@ -117,12 +151,7 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
     set({ type, categoryId: nextKind === kind ? form.categoryId : readLastUsed()[nextKind] ?? '' })
   }
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!valid) return
-    const addAnother = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'another'
-    localStorage.setItem(LAST_USED, JSON.stringify({ ...readLastUsed(), accountId: form.accountId, ...(isTransfer ? {} : { [kind]: form.categoryId }) }))
-    onSubmit({
+  const body = (): SaveTransaction => ({
       type: form.type,
       date: form.date,
       time: `${form.time}:00`,
@@ -132,7 +161,17 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
       categoryId: isTransfer ? null : form.categoryId,
       note: form.note.trim() || null,
       fee: isTransfer && form.fee && Number(form.fee) > 0 ? form.fee : null,
-    }, addAnother)
+  })
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!valid) return
+    const addAnother = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'another'
+    localStorage.setItem(LAST_USED, JSON.stringify({ ...readLastUsed(), accountId: form.accountId, ...(isTransfer ? {} : { [kind]: form.categoryId }) }))
+    const schedule = form.repeat === '' ? undefined : {
+      frequency: form.repeat, interval: Number(form.interval), startDate: form.date, time: `${form.time}:00`, endDate: form.endDate || null,
+    }
+    onSubmit(body(), addAnother, schedule)
     if (addAnother) {
       // Keeps type, account(s), category and date; amount, note, fee and time start fresh.
       set({ amount: '', note: '', fee: '', time: ledgerNow().time })
@@ -147,11 +186,15 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
   return (
     <form onSubmit={submit} onKeyDown={onKeyDown} className="flex h-full min-h-0 flex-col">
       <SheetHeader className="gap-1 px-6 pt-5 pb-4">
-        <SheetTitle className="text-[17px]">{editing ? ui.transactionForm.editTitle : ui.transactionForm.newTitle}</SheetTitle>
-        <SheetDescription>{editing ? ui.transactionForm.editHint : ui.transactionForm.newHint}</SheetDescription>
+        <SheetTitle className="text-[17px]">
+          {editing ? ui.transactionForm.editTitle : rule ? ui.transactionForm.editRuleTitle : repeats ? ui.transactionForm.newRuleTitle : ui.transactionForm.newTitle}
+        </SheetTitle>
+        <SheetDescription>{editing ? ui.transactionForm.editHint : repeats ? ui.transactionForm.ruleHint : ui.transactionForm.newHint}</SheetDescription>
       </SheetHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-6 pb-5">
+        {!editing && !rule && <TemplateChips onPick={(t) => set(fieldsOf(t))} />}
+
         <ToggleGroup type="single" value={form.type} onValueChange={changeType} aria-label={ui.transactions.type} spacing={1}
           className="grid w-full grid-cols-3 rounded-lg bg-muted p-[3px]">
           {(['Expense', 'Income', 'Transfer'] as const).map((t) => (
@@ -211,7 +254,7 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
         )}
 
         <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
-          <DateField id="txn-date" label={ui.transactionForm.date} value={form.date} onChange={(date) => set({ date })} />
+          <DateField id="txn-date" label={repeats ? ui.transactionForm.starts : ui.transactionForm.date} value={form.date} onChange={(date) => set({ date })} />
           <div className="grid gap-1.5">
             <Label htmlFor="txn-time">{ui.transactionForm.time}</Label>
             <Input id="txn-time" type="time" className="tabular-nums" value={form.time} onChange={(e) => set({ time: e.target.value })} />
@@ -222,13 +265,54 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
           <Label htmlFor="txn-note">{ui.transactionForm.note}</Label>
           <Input id="txn-note" maxLength={200} value={form.note} onChange={(e) => set({ note: e.target.value })} />
         </div>
+
+        {!editing && (
+          <div className="grid gap-3">
+            <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="txn-repeat">{ui.transactionForm.repeat}</Label>
+                <Select value={form.repeat || 'never'} onValueChange={(v) => set({ repeat: v === 'never' ? '' : v as RepeatFrequency })}>
+                  <SelectTrigger id="txn-repeat" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {!rule && <SelectItem value="never">{ui.transactionForm.never}</SelectItem>}
+                    {FREQUENCIES.map((f) => <SelectItem key={f} value={f}>{ui.recurring.frequencies[f]}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              {repeats && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="txn-interval">{ui.transactionForm.every}</Label>
+                  <div className="flex items-center gap-2">
+                    <Input id="txn-interval" inputMode="numeric" className="w-16 tabular-nums" value={form.interval}
+                      aria-invalid={!intervalOk} onChange={(e) => set({ interval: e.target.value.trim() })} />
+                    <span className="text-sm text-muted-foreground">{ui.recurring.units[form.repeat as RepeatFrequency](Number(form.interval) || 1)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+            {repeats && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="txn-end">{ui.transactionForm.until} <span className="font-normal text-muted-foreground">{ui.transactionForm.optional}</span></Label>
+                <Input id="txn-end" type="date" className="w-44 tabular-nums" value={form.endDate} min={form.date}
+                  aria-invalid={form.endDate !== '' && form.endDate < form.date} onChange={(e) => set({ endDate: e.target.value })} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {!rule && (
+          <Button type="button" variant="link" size="sm" disabled={!valid} className="h-auto self-start p-0 text-[13px] text-muted-foreground"
+            onClick={() => onSaveTemplate(body())}>
+            <StarIcon /> {ui.transactionForm.saveTemplate}
+          </Button>
+        )}
       </div>
 
       <SheetFooter className="flex-row items-center gap-2 border-t px-6 py-4">
         <Button type="submit" disabled={!valid || saving}>
           {ui.common.save} <kbd className="rounded border border-current px-1 text-[11px] opacity-70">Ctrl ↵</kbd>
         </Button>
-        {!editing && (
+        {!editing && !repeats && (
           <Button type="submit" name="another" variant="outline" disabled={!valid}>{ui.transactionForm.saveAndAdd}</Button>
         )}
         <Button type="button" variant="ghost" className="ml-auto text-muted-foreground" onClick={onCancel}>{ui.common.cancel}</Button>
@@ -237,7 +321,9 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
   )
 }
 
-function initialForm(from: Partial<SaveTransaction> | undefined, accounts: Account[], categories: Category[]): Form {
+function initialForm(request: SheetRequest, accounts: Account[], categories: Category[]): Form {
+  const { rule } = request
+  const from = request.transaction ?? request.template ?? (rule && { ...rule, date: rule.startDate })
   const last = readLastUsed()
   const now = ledgerNow()
   const type = from?.type ?? 'Expense'
@@ -253,7 +339,50 @@ function initialForm(from: Partial<SaveTransaction> | undefined, accounts: Accou
     time: from?.time?.slice(0, 5) ?? now.time,
     note: from?.note ?? '',
     fee: from?.fee ?? '',
+    repeat: rule?.frequency ?? request.repeat ?? '',
+    interval: String(rule?.interval ?? 1),
+    endDate: rule?.endDate ?? '',
   }
+}
+
+/** A template's fields as form values (date, time and repeat stay as they are). */
+function fieldsOf(d: Partial<SaveTransaction>): Partial<Form> {
+  return {
+    type: d.type, amount: d.amount ?? '', accountId: d.accountId ?? '', toAccountId: d.toAccountId ?? '',
+    categoryId: d.categoryId ?? '', note: d.note ?? '', fee: d.fee ?? '',
+  }
+}
+
+/** "Latte", else the category, else "KBank → TrueMoney". */
+function templateName(t: SaveTransaction, { accounts, categories }: Lookups): string {
+  const name = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? '—'
+  const label = t.note ?? (t.categoryId ? categories.find((c) => c.id === t.categoryId)?.name : `${name(t.accountId)} → ${name(t.toAccountId)}`)
+  return (label ?? ui.transactionForm.template).slice(0, 60)
+}
+
+/** Saved templates as chips; picking one fills the form, × deletes it. */
+function TemplateChips({ onPick }: { onPick: (t: Draft) => void }) {
+  const templates = useTemplates().data ?? []
+  const remove = useDeleteTemplate()
+  if (templates.length === 0) return null
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-sm font-medium">{ui.transactionForm.templates}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {templates.map((t) => (
+          <span key={t.id} className="flex items-center rounded-full border text-[13px]">
+            <button type="button" className="py-1 pr-1 pl-3 hover:underline" onClick={() => onPick(t)}>
+              {t.name} <span className="text-muted-foreground tabular-nums">{formatMoney(t.amount)}</span>
+            </button>
+            <button type="button" aria-label={ui.transactionForm.deleteTemplate(t.name)} onClick={() => remove.mutate(t.id)}
+              className="mr-1 flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+              <XIcon className="size-3" />
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function AccountSelect({ id, label, value, accounts, onChange }:

@@ -24,3 +24,10 @@ export function isMoneyInput(value: string, { allowNegative = false } = {}): boo
 export function sumMoney(values: Decimal.Value[]): Decimal {
   return values.reduce<Decimal>((total, v) => total.plus(v), new Decimal(0))
 }
+
+/** Amounts carry a sign as well as a color (§4 accessibility); transfers are unsigned and muted. Returns [text, class]. */
+export function signedAmount(type: 'Income' | 'Expense' | 'Transfer', value: Decimal.Value): [string, string] {
+  const amount = new Decimal(value)
+  return type === 'Income' ? [formatMoney(amount, { signed: true }), 'text-income']
+    : type === 'Expense' ? [formatMoney(amount.neg()), 'text-expense'] : [formatMoney(amount), 'text-muted-foreground']
+}

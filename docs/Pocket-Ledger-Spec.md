@@ -12,6 +12,7 @@
 
 | Version | Changes |
 |---|---|
+| v0.4 | v1.1 M6–M8 (§3.2, §15): **templates** prefill the add panel (chips; "Save as template"), not one-click adds. **Reconcile** (`POST /accounts/{id}/reconcile`) posts a Balance Adjustment for the difference from today's balance. **Recurring rules** (`/recurring`) are made from the add panel's Repeat field; due dates up to today become ordinary transactions on each `GET /me` and after a rule is saved, through the transaction create path (same rules, fees), with ids derived from rule and date so a date is never made twice; at most 100 per load; a rule pauses while its account or category is archived; edits apply after the last date made; deleting a rule keeps its transactions. **Budgets** (`/budgets`, replaced as a set): one amount per expense category plus a total, the same every month period; amber from 80%, red over; "Split total" shares the total by percent, rounded to whole baht. Accounts and categories used by a template or rule can't be deleted; merge moves them; reset deletes them. Settings shows its cards in two columns. |
 | v0.3.5 | Phase 1 finish: Trash rows older than 30 days are deleted for good on each `GET /me` (app load), not by a background job, which the free plan can't run reliably; a transfer kept alive by a restored fee waits for that fee. The persisted query cache (§10) is saved per account and per build and dropped on sign-out and on 403. UI text moved to `frontend/src/locales/en.ts` (§4 i18n); dates and numbers use one locale, `en-GB`, so long dates read "Tuesday 8 December 2026". |
 | v0.3.4 | Frontend hosting (§7.3, D4) is a second App Service web app on the same F1 plan, as in worklog, not Static Web Apps: Node 22 serving the build with `frontend/server.mjs` (no npm packages; SPA fallback, compression, security headers). To stay inside F1's 60 CPU minutes a day, a failed DB migration no longer stops the API (logged, retried with backoff) and the API is published ReadyToRun with workstation GC |
 | v0.3.3 | M5, after checking a real Money Manager export (§8): columns are Period (date and time to the second), Accounts, Category, Subcategory, Note, the base-currency amount headed by its code (THB), Income/Expense, Tag, Description, Amount, Currency and a second Accounts column (amount in the account's currency); a transfer row's Category holds the other account; "Income Balance" / "Expense Balance" rows ("Modified Bal.") import as Balance Adjustment. Category names drop a leading emoji ("🍜 Food" → "Food"). Tests build Money Manager-shaped workbooks in code instead of committing a copy of a real file. Undo deletes the rows an import added (rather than trashing them) so the accounts and categories it created can be removed too. The opening-balance back-solve (§8.4) is not built: Money Manager's balance rows already carry starting balances. Cash accounts can't be pre-selected as E-Wallet (§12 D1): the export doesn't show account groups. One DB transaction plus the unique import key stand in for a per-user import lock. Settings gains **Reset data** (`POST /api/settings/reset`, typed `RESET` confirmation): deletes the user's transactions (Trash included), accounts, categories, imports and settings, then re-provisions the defaults |
@@ -808,5 +809,16 @@ Font: **Geist** (UI) and **Geist Mono** (IDs, code); amounts use `font-variant-n
 | **M3 Core logging** | Add/edit/delete/restore transactions incl. transfer fee; Daily view with collapsible days; summary cards; balances via §5.4 with every listed unit test passing (the worked example must reproduce exactly) |
 | **M4 Views & stats** | Calendar and Monthly tabs, Stats donut + drill-down, Settings incl. month start day (period rule tests at d = 1, 25, 31) |
 | **M5 Import / export** | Import wizard per §8 with all scenarios I1–I8 as passing tests against the real fixture; undo; export per §8.6 |
+
+v1.1 (§3.2), same loop per milestone:
+
+| Milestone | Scope |
+|---|---|
+| **M6 Templates & reconcile** ✓ | Templates prefill the add panel; reconcile posts a Balance Adjustment |
+| **M7 Recurring** ✓ | Rules from the add panel's Repeat field; due dates generated on app load; Recurring page |
+| **M8 Budgets** ✓ | Per-category and total monthly budgets with progress; split the total by percent |
+| **M9 Phone & PWA** | Drawer sidebar, bottom-sheet add form, installable; offline add queue only if needed |
+| **M10 Filters, trends, card cycles** | Amount/date filters and saved filters; 6/12-month category bars; statement and due days |
+| **Portal SSO** | Per §3.2, once the portal and separate app registrations exist |
 
 **Quality bar:** money is `decimal` end to end (strings in JSON); every endpoint filters by `UserId` from the token; soft-deleted rows excluded everywhere except Trash; light and dark both checked for every screen; no console errors; `dotnet test` and `npm test` green in CI.

@@ -5,8 +5,10 @@ import {
   ListIcon,
   LogOutIcon,
   PieChartIcon,
+  RepeatIcon,
   SlidersHorizontalIcon,
   TagIcon,
+  TargetIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
@@ -45,7 +47,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/', label: ui.nav.transactions, icon: ListIcon },
       { to: '/stats', label: ui.nav.stats, icon: PieChartIcon },
+      { to: '/budgets', label: ui.nav.budgets, icon: TargetIcon },
       { to: '/accounts', label: ui.nav.accounts, icon: LandmarkIcon },
+      { to: '/recurring', label: ui.nav.recurring, icon: RepeatIcon },
     ],
   },
   { label: ui.nav.masterData, items: [{ to: '/categories', label: ui.nav.categories, icon: TagIcon }] },
