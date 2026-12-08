@@ -28,6 +28,9 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
   account and date.
 - **Instant saves:** new entries appear at once with a syncing dot. A slow, cold database shows a
   "Waking up…" notice.
+- **Instant start:** the last data you saw is saved in the browser, so the app draws at once while the
+  free server wakes, then refreshes. Signing out clears it.
+- **Trash** keeps deleted transactions for 30 days, then empties itself.
 - **Shortcuts:** `N` new · `/` search · `←` `→` month · `Ctrl+Enter` save.
 
 ### Stats
@@ -148,7 +151,8 @@ resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](
 
 **Done:** M0 sign-in and allow-list · M1 database, app shell, theme, CI and infra · M2 accounts and
 categories · M3 transactions, balances and the daily view · M4 calendar, monthly, stats and settings ·
-M5 Money Manager import and CSV/XLSX export. The phase 1 MVP (spec §3.1) is complete.
+M5 Money Manager import and CSV/XLSX export · phase 1 finish: Trash purge, saved cache for instant start,
+UI text in one resource file. The phase 1 MVP (spec §3.1) is complete.
 
 **Open:**
 - **Later (v1.1):** budgets, recurring transactions, phone layout, and single sign-on from a Worklog /

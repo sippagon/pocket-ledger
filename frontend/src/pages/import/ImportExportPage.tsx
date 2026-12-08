@@ -10,6 +10,7 @@ import { useMe } from '@/lib/api/me'
 import { ledgerNow, periodContaining, periodOf, shiftPeriod } from '@/lib/period'
 import { ImportHistory } from './ImportHistory'
 import { ImportWizard } from './ImportWizard'
+import { ui } from '@/lib/i18n'
 
 type Range = { from: string; to: string }
 
@@ -18,9 +19,9 @@ export function ImportExportPage() {
   const startDay = useMe().data?.settings.monthStartDay ?? 1
   const current = periodContaining(ledgerNow().date, startDay)
   const presets: { label: string; range: Range }[] = [
-    { label: 'This month', range: current },
-    { label: 'Last 12 months', range: { from: shiftPeriod(current, -11, startDay).from, to: current.to } },
-    { label: `Year ${current.year}`, range: { from: periodOf(current.year, 1, startDay).from, to: periodOf(current.year, 12, startDay).to } },
+    { label: ui.importExport.thisMonth, range: current },
+    { label: ui.importExport.last12Months, range: { from: shiftPeriod(current, -11, startDay).from, to: current.to } },
+    { label: ui.common.year(current.year), range: { from: periodOf(current.year, 1, startDay).from, to: periodOf(current.year, 12, startDay).to } },
   ]
   const [range, setRange] = useState<Range>({ from: current.from, to: current.to })
   const [busy, setBusy] = useState<'csv' | 'xlsx' | null>(null)
@@ -39,14 +40,14 @@ export function ImportExportPage() {
 
   return (
     <>
-      <PageHeader title="Import / Export" />
+      <PageHeader title={ui.importExport.title} />
       <main className="grid w-full grid-cols-2 items-start gap-5 p-6">
         <ImportWizard />
 
         <Card>
           <CardHeader>
-            <CardTitle>Export</CardTitle>
-            <CardDescription>All transactions in a date range. Trash is left out.</CardDescription>
+            <CardTitle>{ui.importExport.export}</CardTitle>
+            <CardDescription>{ui.importExport.exportHint}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="flex flex-wrap gap-2">
@@ -58,18 +59,16 @@ export function ImportExportPage() {
               ))}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <DateField id="export-from" label="From" value={range.from} onChange={(from) => setRange((r) => ({ ...r, from }))} />
-              <DateField id="export-to" label="To" value={range.to} onChange={(to) => setRange((r) => ({ ...r, to }))} />
+              <DateField id="export-from" label={ui.importExport.from} value={range.from} onChange={(from) => setRange((r) => ({ ...r, from }))} />
+              <DateField id="export-to" label={ui.importExport.to} value={range.to} onChange={(to) => setRange((r) => ({ ...r, to }))} />
             </div>
-            {!valid && <p className="text-xs text-destructive">The end date is before the start date.</p>}
-            <p className="text-xs text-muted-foreground">
-              CSV opens in Excel with Thai text intact. XLSX also includes your accounts and categories.
-            </p>
+            {!valid && <p className="text-xs text-destructive">{ui.importExport.endBeforeStart}</p>}
+            <p className="text-xs text-muted-foreground">{ui.importExport.formatsHint}</p>
           </CardContent>
           <CardFooter className="gap-2">
-            <Button disabled={!valid || !!busy} onClick={() => void download('csv')}><FileTextIcon /> {busy === 'csv' ? 'Preparing…' : 'Download CSV'}</Button>
+            <Button disabled={!valid || !!busy} onClick={() => void download('csv')}><FileTextIcon /> {busy === 'csv' ? ui.importExport.preparing : ui.importExport.downloadCsv}</Button>
             <Button variant="outline" disabled={!valid || !!busy} onClick={() => void download('xlsx')}>
-              <FileSpreadsheetIcon /> {busy === 'xlsx' ? 'Preparing…' : 'Download XLSX'}
+              <FileSpreadsheetIcon /> {busy === 'xlsx' ? ui.importExport.preparing : ui.importExport.downloadXlsx}
             </Button>
           </CardFooter>
         </Card>

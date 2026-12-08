@@ -346,6 +346,9 @@ namespace PocketLedger.Infrastructure.Migrations
                     b.HasIndex(new[] { "UserId", "ImportBatchId" }, "IX_Txn_ImportBatch")
                         .HasFilter("[ImportBatchId] IS NOT NULL");
 
+                    b.HasIndex(new[] { "UserId", "DeletedAtUtc" }, "IX_Txn_Trash")
+                        .HasFilter("[IsDeleted] = 1");
+
                     b.HasIndex(new[] { "UserId", "TxnDate" }, "IX_Txn_User_Date")
                         .IsDescending(false, true);
 

@@ -19,6 +19,7 @@ import { useMe, useResetData, useUpdateSettings, type DayOfWeek } from '@/lib/ap
 import { formatMoney } from '@/lib/money'
 import { ledgerNow, periodContaining, periodLabel, shortDate } from '@/lib/period'
 import { useTheme, type ThemeChoice } from '@/lib/theme'
+import { ui } from '@/lib/i18n'
 
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1)
 
@@ -34,75 +35,75 @@ export function SettingsPage() {
 
   const save = (e: FormEvent) => {
     e.preventDefault()
-    update.mutate({ weekStart, monthStartDay: startDay }, { onSuccess: () => toast.success('Settings saved') })
+    update.mutate({ weekStart, monthStartDay: startDay }, { onSuccess: () => toast.success(ui.settings.saved) })
   }
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title={ui.settings.title} />
       <main className="flex w-full max-w-2xl flex-col gap-5 p-6">
         <Card>
           <form onSubmit={save} className="flex flex-col gap-6">
             <CardHeader>
-              <CardTitle>Ledger</CardTitle>
-              <CardDescription>How weeks and months are counted across Transactions and Stats.</CardDescription>
+              <CardTitle>{ui.settings.ledger}</CardTitle>
+              <CardDescription>{ui.settings.ledgerHint}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-5">
               <div className="grid gap-2">
-                <Label htmlFor="settings-currency">Base currency</Label>
+                <Label htmlFor="settings-currency">{ui.settings.currency}</Label>
                 <Input id="settings-currency" value={me?.settings.baseCurrency ?? 'THB'} readOnly disabled className="w-40" />
-                <p className="text-xs text-muted-foreground">Thai baht only in this version.</p>
+                <p className="text-xs text-muted-foreground">{ui.settings.currencyHint}</p>
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="settings-week">First day of week</Label>
+                <Label htmlFor="settings-week">{ui.settings.weekStart}</Label>
                 <Select value={weekStart} onValueChange={(v) => setWeekStart(v as DayOfWeek)}>
                   <SelectTrigger id="settings-week" className="w-40"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Monday">Monday</SelectItem>
-                    <SelectItem value="Sunday">Sunday</SelectItem>
+                    <SelectItem value="Monday">{ui.settings.days.Monday}</SelectItem>
+                    <SelectItem value="Sunday">{ui.settings.days.Sunday}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="settings-start-day">Month start day</Label>
+                <Label htmlFor="settings-start-day">{ui.settings.monthStart}</Label>
                 <Select value={String(startDay)} onValueChange={(v) => setStartDay(Number(v))}>
                   <SelectTrigger id="settings-start-day" className="w-40"><SelectValue /></SelectTrigger>
                   <SelectContent position="popper" className="max-h-72">
-                    {DAYS.map((d) => <SelectItem key={d} value={String(d)}>{d === 1 ? '1 (calendar month)' : d}</SelectItem>)}
+                    {DAYS.map((d) => <SelectItem key={d} value={String(d)}>{d === 1 ? ui.settings.calendarMonth : d}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground" aria-live="polite">
-                  Today falls in “{periodLabel(example)}”: {shortDate(example.from)} – {shortDate(example.to)}.
+                  {ui.settings.todayIn(periodLabel(example), shortDate(example.from), shortDate(example.to))}
                 </p>
               </div>
             </CardContent>
             <CardFooter className="justify-end">
-              <Button type="submit" disabled={!changed || update.isPending}>Save</Button>
+              <Button type="submit" disabled={!changed || update.isPending}>{ui.common.save}</Button>
             </CardFooter>
           </form>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Appearance</CardTitle>
-            <CardDescription>Saved in this browser.</CardDescription>
+            <CardTitle>{ui.settings.appearance}</CardTitle>
+            <CardDescription>{ui.settings.inThisBrowser}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-5">
             <div className="grid gap-2">
-              <Label id="settings-theme">Theme</Label>
+              <Label id="settings-theme">{ui.theme.label}</Label>
               <ToggleGroup type="single" value={theme} onValueChange={(t) => t && setTheme(t as ThemeChoice)} aria-labelledby="settings-theme"
                 spacing={1} className="grid w-72 grid-cols-3 rounded-lg bg-muted p-[3px]">
                 {(['light', 'dark', 'system'] as const).map((t) => (
                   <ToggleGroupItem key={t} value={t} className="h-8 rounded-md capitalize data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:shadow-sm">
-                    {t}
+                    {ui.theme.choices[t]}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
             </div>
             <div className="grid gap-1">
-              <span className="text-sm font-medium">Number format</span>
+              <span className="text-sm font-medium">{ui.settings.numberFormat}</span>
               <span className="text-sm text-muted-foreground tabular-nums">
                 {formatMoney('1234567.89')} · {formatMoney('-1250', { signed: true })} · {formatMoney('45000', { signed: true })}
               </span>
@@ -112,13 +113,13 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Account</CardTitle>
-            <CardDescription>Signed in with your personal Microsoft account.</CardDescription>
+            <CardTitle>{ui.settings.account}</CardTitle>
+            <CardDescription>{ui.settings.accountHint}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <UserIdentity name={me?.name} email={me?.email} />
             <div className="grid gap-1.5">
-              <span className="text-sm font-medium">Object ID</span>
+              <span className="text-sm font-medium">{ui.settings.objectId}</span>
               <div className="flex items-center gap-2">
                 <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs">{me?.objectId}</code>
                 <CopyButton value={me?.objectId ?? ''} />
@@ -126,7 +127,7 @@ export function SettingsPage() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button variant="outline" onClick={() => void signOut()}><LogOutIcon /> Sign out</Button>
+            <Button variant="outline" onClick={() => void signOut()}><LogOutIcon /> {ui.common.signOut}</Button>
           </CardFooter>
         </Card>
 
@@ -150,37 +151,31 @@ function ResetCard() {
   return (
     <Card className="border-destructive/40">
       <CardHeader>
-        <CardTitle>Reset data</CardTitle>
-        <CardDescription>
-          Permanently delete all transactions (Trash included), accounts, categories and import history, and start over with
-          the default categories and settings. Export first if you want a copy.
-        </CardDescription>
+        <CardTitle>{ui.settings.reset}</CardTitle>
+        <CardDescription>{ui.settings.resetHint}</CardDescription>
       </CardHeader>
       <CardFooter>
-        <Button variant="destructive" onClick={() => setOpen(true)}><RotateCcwIcon /> Reset all data…</Button>
+        <Button variant="destructive" onClick={() => setOpen(true)}><RotateCcwIcon /> {ui.settings.resetButton}</Button>
       </CardFooter>
 
       <AlertDialog open={open} onOpenChange={close}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reset all data?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Everything in your ledger is deleted for good: it can’t be undone, and imports can’t be undone afterwards either.
-              Type RESET to confirm.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{ui.settings.resetTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{ui.settings.resetText}</AlertDialogDescription>
           </AlertDialogHeader>
-          <Input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Type RESET to confirm" autoComplete="off" placeholder="RESET" />
+          <Input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={ui.settings.resetConfirmLabel} autoComplete="off" placeholder="RESET" />
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{ui.common.cancel}</AlertDialogCancel>
             <Button variant="destructive" disabled={typed !== 'RESET' || reset.isPending}
               onClick={() => reset.mutate(undefined, {
                 onSuccess: () => {
                   close(false)
-                  toast.success('All data was reset')
+                  toast.success(ui.settings.resetDone)
                   navigate('/')
                 },
               })}>
-              {reset.isPending ? 'Resetting…' : 'Reset all data'}
+              {reset.isPending ? ui.settings.resetting : ui.settings.resetConfirm}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

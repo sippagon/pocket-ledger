@@ -35,24 +35,25 @@ import {
 import { useMe } from '@/lib/api/me'
 import { signOut } from '@/lib/auth/msal'
 import { useTheme, type ThemeChoice } from '@/lib/theme'
+import { ui } from '@/lib/i18n'
 
 type NavItem = { to: string; label: string; icon: LucideIcon }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: 'Ledger',
+    label: ui.nav.ledger,
     items: [
-      { to: '/', label: 'Transactions', icon: ListIcon },
-      { to: '/stats', label: 'Stats', icon: PieChartIcon },
-      { to: '/accounts', label: 'Accounts', icon: LandmarkIcon },
+      { to: '/', label: ui.nav.transactions, icon: ListIcon },
+      { to: '/stats', label: ui.nav.stats, icon: PieChartIcon },
+      { to: '/accounts', label: ui.nav.accounts, icon: LandmarkIcon },
     ],
   },
-  { label: 'Master data', items: [{ to: '/categories', label: 'Categories', icon: TagIcon }] },
+  { label: ui.nav.masterData, items: [{ to: '/categories', label: ui.nav.categories, icon: TagIcon }] },
   {
-    label: 'Data',
+    label: ui.nav.data,
     items: [
-      { to: '/import', label: 'Import / Export', icon: ArrowDownToLineIcon },
-      { to: '/settings', label: 'Settings', icon: SlidersHorizontalIcon },
+      { to: '/import', label: ui.nav.importExport, icon: ArrowDownToLineIcon },
+      { to: '/settings', label: ui.nav.settings, icon: SlidersHorizontalIcon },
     ],
   },
 ]
@@ -66,7 +67,7 @@ function ThemeSwitch() {
     <DropdownMenuPrimitive.RadioGroup
       value={theme}
       onValueChange={(t) => setTheme(t as ThemeChoice)}
-      aria-label="Theme"
+      aria-label={ui.theme.label}
       className="mx-1 mb-1 grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-[3px]"
     >
       {THEMES.map((t) => (
@@ -74,9 +75,9 @@ function ThemeSwitch() {
           key={t}
           value={t}
           onSelect={(e) => e.preventDefault()} // keep the menu open while switching
-          className="flex h-7 cursor-default items-center justify-center rounded-md text-xs capitalize text-muted-foreground outline-hidden select-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:text-foreground data-[state=checked]:shadow-sm"
+          className="flex h-7 cursor-default items-center justify-center rounded-md text-xs text-muted-foreground outline-hidden select-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:text-foreground data-[state=checked]:shadow-sm"
         >
-          {t}
+          {ui.theme.choices[t]}
         </DropdownMenuPrimitive.RadioItem>
       ))}
     </DropdownMenuPrimitive.RadioGroup>
@@ -88,7 +89,7 @@ function ProfileMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg" aria-label="Profile and settings">
+        <SidebarMenuButton size="lg" aria-label={ui.nav.profileMenu}>
           <UserIdentity name={me?.name} email={me?.email} square />
           <ChevronsUpDownIcon className="ml-auto text-muted-foreground" aria-hidden />
         </SidebarMenuButton>
@@ -98,16 +99,16 @@ function ProfileMenu() {
           <UserIdentity name={me?.name} email={me?.email} square />
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="pb-1 text-xs font-normal text-muted-foreground">Theme</DropdownMenuLabel>
+        <DropdownMenuLabel className="pb-1 text-xs font-normal text-muted-foreground">{ui.theme.label}</DropdownMenuLabel>
         <ThemeSwitch />
         <DropdownMenuItem asChild>
           <Link to="/settings">
-            <SlidersHorizontalIcon aria-hidden /> Settings
+            <SlidersHorizontalIcon aria-hidden /> {ui.nav.settings}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => void signOut()}>
-          <LogOutIcon aria-hidden /> Sign out
+          <LogOutIcon aria-hidden /> {ui.common.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -124,7 +125,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link to="/">
-                <BrandMark subtitle={`Personal · ${me?.settings.baseCurrency ?? 'THB'}`} />
+                <BrandMark subtitle={ui.nav.brandSubtitle(me?.settings.baseCurrency ?? 'THB')} />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

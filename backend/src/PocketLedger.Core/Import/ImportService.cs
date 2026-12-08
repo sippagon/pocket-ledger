@@ -45,7 +45,7 @@ public sealed record ImportBatchDto(
 public sealed class ImportService(PocketLedgerDbContext db, TimeProvider time)
 {
     private static readonly TimeSpan PreviewLifetime = TimeSpan.FromHours(1);
-    private static readonly TimeSpan UndoWindow = TimeSpan.FromDays(30);
+    private static readonly TimeSpan UndoWindow = Transaction.TrashRetention; // replaced rows must still be in Trash
     private const string NewCategoryIcon = "circle-ellipsis";
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;

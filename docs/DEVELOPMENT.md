@@ -79,7 +79,9 @@ regenerating it, which would drop local data.
   unless a mutation sets `meta: { handlesErrors: true }`.
 - **Trash.** Transactions also have a `SoftDelete` filter. Code that must see trashed rows (delete-in-use
   checks, merge, restore) uses `db.TransactionsIncludingTrash`, which lifts only that filter. Rows trashed
-  in one action share `DeletedAtUtc`, which is how a restore brings back exactly those rows.
+  in one action share `DeletedAtUtc`, which is how a restore brings back exactly those rows. Rows older
+  than `Transaction.TrashRetention` (30 days, also the import undo window) are deleted for good by
+  `PurgeTrashAsync` on every `GET /api/me`; there are no background jobs.
 - **Balances** have one implementation: `Balances.EffectsAsync` (one grouped query, §5.4). Never store a
   balance; anything that needs one calls it.
 - **Transactions** are created with a client-generated `Id` (a retried POST returns the stored row) and
@@ -96,6 +98,13 @@ regenerating it, which would drop local data.
 - **Server state** goes through TanStack Query hooks in `lib/api/`. Every mutation refetches the active
   queries (the `MutationCache` in `App.tsx`), so hooks add no invalidation of their own. The one exception
   is `/me`: `useUpdateSettings` writes it from the PUT response.
+- **Saved cache.** Once signed in, the query cache is saved to localStorage (`lib/api/cache.ts`), tied to
+  the account and the build, so a reload draws the last data while the API wakes. Sign-out and a 403
+  delete it; a 403 from any query re-asks `/me`. Don't persist large or page-only queries (keys starting
+  with `import` are left out).
+- **UI text** lives in `frontend/src/locales/en.ts`; components read `ui.<screen>.<text>` from
+  `lib/i18n.ts`, never a literal. Sentences with numbers or names are functions there (plurals included).
+  Dates and numbers use `ui.locale` with `Intl`. To add Thai, write `locales/th.ts` typed `Strings`.
 - **The selected month** lives in `?month=` through `usePeriod()`, so Transactions and Stats agree and
   links keep it. Totals within one month (day totals, Calendar, Stats by category) are computed in the
   browser from that month's `useTransactions` list; the API aggregates only ranges of months

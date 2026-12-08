@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { acquireApiToken } from '@/lib/auth/msal'
+import { ui } from '@/lib/i18n'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
@@ -27,7 +28,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetchWithWakeUpNotice(`${baseUrl}${path}`, { ...init, headers })
   if (!response.ok) {
     const problem = await response.json().catch(() => null) as { title?: string; detail?: string } | null
-    throw new ApiError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status})`)
+    throw new ApiError(response.status, problem?.detail ?? problem?.title ?? ui.api.requestFailed(response.status))
   }
   return response
 }
@@ -55,7 +56,7 @@ async function fetchWithWakeUpNotice(url: string, init: RequestInit): Promise<Re
   let slow = false
   const timer = setTimeout(() => {
     slow = true
-    if (slowRequests++ === 0) toast.loading('Waking up the database… your changes will save shortly.', { id: 'waking-up' })
+    if (slowRequests++ === 0) toast.loading(ui.api.wakingUp, { id: 'waking-up' })
   }, 3000)
   try {
     return await fetch(url, init)

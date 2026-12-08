@@ -21,6 +21,7 @@ import { usePeriod } from '@/lib/usePeriod'
 import { useShortcuts } from '@/lib/useShortcuts'
 import { categoryTotals } from './stats'
 import { YearTrend } from './YearTrend'
+import { ui } from '@/lib/i18n'
 
 /** The donut shows the largest categories and folds the rest into "Other"; the table always lists every one. */
 const SLICES = 7
@@ -28,7 +29,7 @@ const SLICES = 7
 type Slice = { key: string; name: string; value: number; label: string; share: string; fill: string }
 
 type Chart = 'donut' | 'bar'
-const CHARTS = [{ value: 'donut', label: 'Donut', icon: ChartPieIcon }, { value: 'bar', label: 'Bar', icon: ChartBarIcon }] as const
+const CHARTS = [{ value: 'donut', icon: ChartPieIcon }, { value: 'bar', icon: ChartBarIcon }] as const
 
 /** Outside label for a slice: name over share, in text colors rather than the slice color. */
 function sliceLabel({ x, y, textAnchor, payload }: PieLabelRenderProps) {
@@ -78,16 +79,15 @@ export function StatsPage() {
   if (rest.length > 0) {
     const otherTotal = sumMoney(rest.map((c) => c.total))
     slices.push({
-      key: 'other', name: `Other (${rest.length})`, value: otherTotal.toNumber(), label: formatMoney(otherTotal),
+      key: 'other', name: ui.stats.other(rest.length), value: otherTotal.toNumber(), label: formatMoney(otherTotal),
       share: `${sumMoney(rest.map((c) => c.share)).toFixed(1)}%`, fill: 'var(--muted-foreground)',
     })
   }
-  const noun = kind === 'Expense' ? 'expenses' : 'income'
   const openSlice = (index: number) => slices[index].key !== 'other' && open(slices[index].key)
 
   return (
     <>
-      <PageHeader title="Stats">
+      <PageHeader title={ui.stats.title}>
         <MonthStepper label={periodLabel(period)} onPrevious={() => shift(-1)} onNext={() => shift(1)} />
       </PageHeader>
 
@@ -100,30 +100,30 @@ export function StatsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs value={kind} onValueChange={(k) => setKind(k as CategoryKind)}>
                 <TabsList>
-                  <TabsTrigger value="Expense">Expense</TabsTrigger>
-                  <TabsTrigger value="Income">Income</TabsTrigger>
+                  <TabsTrigger value="Expense">{ui.common.types.Expense}</TabsTrigger>
+                  <TabsTrigger value="Income">{ui.common.types.Income}</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <ToggleGroup type="single" value={chart} onValueChange={(v) => v && setChart(v as Chart)} aria-label="Chart type"
+              <ToggleGroup type="single" value={chart} onValueChange={(v) => v && setChart(v as Chart)} aria-label={ui.stats.chartType}
                 spacing={1} className="grid grid-cols-2 rounded-lg bg-muted p-[3px]">
-                {CHARTS.map(({ value, label, icon: Icon }) => (
+                {CHARTS.map(({ value, icon: Icon }) => (
                   <ToggleGroupItem key={value} value={value} className="h-8 gap-1.5 rounded-md px-3 data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:shadow-sm">
-                    <Icon aria-hidden /> {label}
+                    <Icon aria-hidden /> {ui.stats.charts[value]}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
             </div>
             <p className="text-[13px] text-muted-foreground">
-              Total {kind.toLowerCase()} · {periodLabel(period)}:{' '}
+              {ui.stats.totalOf(kind, periodLabel(period))}{' '}
               <span className="font-semibold text-foreground tabular-nums">{formatMoney(total)}</span>
-              {' '}· {categories.length} {categories.length === 1 ? 'category' : 'categories'} · transfers excluded
+              {' '}{ui.stats.totalSuffix(categories.length)}
             </p>
 
             <div className="min-h-0 flex-1">
               {isPending ? (
                 <Skeleton className="size-full" />
               ) : categories.length === 0 ? (
-                <p className="flex size-full items-center justify-center text-sm text-muted-foreground">No {noun} in {periodLabel(period)}.</p>
+                <p className="flex size-full items-center justify-center text-sm text-muted-foreground">{ui.stats.nothingIn(kind, periodLabel(period))}</p>
               ) : chart === 'donut' ? (
                 <ChartContainer config={{}} className="aspect-auto size-full">
                   <PieChart accessibilityLayer>
@@ -158,16 +158,16 @@ export function StatsPage() {
               <table className="w-full text-sm tabular-nums">
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    <TableHead className="pl-4">Category</TableHead>
-                    <TableHead className="text-right">Share</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="pr-4 text-right">Count</TableHead>
+                    <TableHead className="pl-4">{ui.stats.category}</TableHead>
+                    <TableHead className="text-right">{ui.stats.share}</TableHead>
+                    <TableHead className="text-right">{ui.stats.amount}</TableHead>
+                    <TableHead className="pr-4 text-right">{ui.stats.count}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {ranked.map(({ category, ...c }) => (
                     <TableRow key={c.categoryId} tabIndex={0} className="cursor-pointer"
-                      aria-label={`${c.name}: open its transactions for ${periodLabel(period)}`}
+                      aria-label={ui.stats.openCategory(c.name, periodLabel(period))}
                       onClick={() => open(c.categoryId)} onKeyDown={(e) => e.key === 'Enter' && open(c.categoryId)}>
                       <TableCell className="pl-4">
                         <div className="flex items-center gap-2.5">
@@ -188,7 +188,7 @@ export function StatsPage() {
                 </TableBody>
               </table>
               {!isPending && categories.length === 0 && (
-                <p className="px-4 py-10 text-center text-sm text-muted-foreground">Nothing to list.</p>
+                <p className="px-4 py-10 text-center text-sm text-muted-foreground">{ui.stats.nothingToList}</p>
               )}
             </div>
           </Card>

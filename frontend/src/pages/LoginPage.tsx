@@ -6,6 +6,7 @@ import { AuthLayout } from '@/components/auth/AuthLayout'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { signIn } from '@/lib/auth/msal'
+import { ui } from '@/lib/i18n'
 
 function MicrosoftLogo() {
   return (
@@ -31,27 +32,27 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout footer={`Secured by Microsoft Entra ID · v${import.meta.env.VITE_APP_VERSION ?? 'dev'}`}>
+    <AuthLayout footer={ui.login.footer(import.meta.env.VITE_APP_VERSION ?? 'dev')}>
       <div className="flex flex-col gap-1.5 text-center">
-        <h1 className="text-[22px] font-semibold tracking-tight">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">Sign in to log and review your spending.</p>
+        <h1 className="text-[22px] font-semibold tracking-tight">{ui.login.title}</h1>
+        <p className="text-sm text-muted-foreground">{ui.login.subtitle}</p>
       </div>
       {params.has('expired') && (
         <Alert>
-          <AlertDescription>Your session expired. Sign in again to continue.</AlertDescription>
+          <AlertDescription>{ui.login.expired}</AlertDescription>
         </Alert>
       )}
       <Button variant="outline" className="h-11 gap-3" onClick={onSignIn} disabled={redirecting}>
         {redirecting ? <Loader2Icon className="animate-spin" aria-hidden /> : <MicrosoftLogo />}
-        {redirecting ? 'Signing in…' : 'Sign in with Microsoft'}
+        {redirecting ? ui.login.signingIn : ui.login.signIn}
       </Button>
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        Private app
+        {ui.login.privateApp}
         <span className="h-px flex-1 bg-border" />
       </div>
       <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
-        Only personal Microsoft accounts on the allow-list can open this ledger.
+        {ui.login.allowList}
       </p>
     </AuthLayout>
   )

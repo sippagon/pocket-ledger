@@ -1,3 +1,4 @@
+import { ui } from '@/lib/i18n'
 /** Dates are ISO strings ("2026-12-07"), compared as text. Mirrors Period.cs (§9.4 month period rule). */
 export type Period = { year: number; month: number; from: string; to: string }
 
@@ -38,10 +39,10 @@ export function parseMonthKey(key: string | null, startDay: number): Period | nu
 }
 
 /** "7 Dec 2026". */
-export const shortDate = (date: string) => fromIsoDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+export const shortDate = (date: string) => fromIsoDate(date).toLocaleDateString(ui.locale, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function periodLabel(p: Period): string {
-  return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleDateString(ui.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
 const bangkok = new Intl.DateTimeFormat('en-CA', {

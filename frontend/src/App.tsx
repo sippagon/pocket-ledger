@@ -1,14 +1,16 @@
 import { MsalProvider } from '@azure/msal-react'
-import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { lazy, Suspense, useMemo, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { persistOptions } from '@/lib/api/cache'
 import { ApiError } from '@/lib/api/client'
-import { msalInstance } from '@/lib/auth/msal'
+import { getAccount, msalInstance } from '@/lib/auth/msal'
 import { ThemeProvider } from '@/lib/theme'
 import { AccountsPage } from '@/pages/accounts/AccountsPage'
 import { CategoriesPage } from '@/pages/categories/CategoriesPage'
@@ -21,6 +23,14 @@ import { TransactionsPage } from '@/pages/transactions/TransactionsPage'
 const StatsPage = lazy(() => import('@/pages/stats/StatsPage').then((m) => ({ default: m.StatsPage })))
 
 const queryClient = new QueryClient({
+  // Access removed mid-session: any 403 re-asks /me, whose 403 shows Access denied and drops the saved ledger.
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (error instanceof ApiError && error.status === 403 && query.queryKey[0] !== 'me') {
+        void queryClient.invalidateQueries({ queryKey: ['me'] })
+      }
+    },
+  }),
   mutationCache: new MutationCache({
     // Failed saves show a toast unless the screen handles the error itself (meta.handlesErrors).
     onError: (error, _vars, _ctx, mutation) => {
@@ -45,7 +55,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <MsalProvider instance={msalInstance}>
-        <QueryClientProvider client={queryClient}>
+        <QueryProvider>
           <TooltipProvider>
             <BrowserRouter>
               <Routes>
@@ -65,8 +75,23 @@ export default function App() {
             </BrowserRouter>
             <Toaster />
           </TooltipProvider>
-        </QueryClientProvider>
+        </QueryProvider>
       </MsalProvider>
     </ThemeProvider>
+  )
+}
+
+/** Saves the query cache only once signed in: the account is known before the first render (sign-in is a full
+ * redirect), and restoring with no account would throw the saved copy away on the way through /login. */
+function QueryProvider({ children }: { children: ReactNode }) {
+  const accountId = getAccount()?.homeAccountId
+  const options = useMemo(() => accountId && persistOptions(accountId), [accountId])
+  if (!options) return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return (
+    // /me is never stale on its own (lib/api/me.ts); a restored copy is checked again: access, settings, old Trash.
+    <PersistQueryClientProvider client={queryClient} persistOptions={options}
+      onSuccess={() => queryClient.invalidateQueries({ queryKey: ['me'] })}>
+      {children}
+    </PersistQueryClientProvider>
   )
 }

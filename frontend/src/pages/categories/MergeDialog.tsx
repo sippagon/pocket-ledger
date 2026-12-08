@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { plural } from '@/lib/utils'
 import { useMergeCategory, type Category } from '@/lib/api/categories'
+import { ui } from '@/lib/i18n'
 
 /** §5.3 merge: pick a target of the same kind; all transactions move there and the source is archived. */
 export function MergeDialog({ source, categories, onClose }: { source: Category; categories: Category[]; onClose: () => void }) {
@@ -18,7 +18,7 @@ export function MergeDialog({ source, categories, onClose }: { source: Category;
   const submit = () =>
     merge.mutate({ id: source.id, targetId }, {
       onSuccess: (result) => {
-        toast.success(`Merged into ${target?.name}: ${result.movedCount} transactions moved`)
+        toast.success(ui.categories.merged(target?.name ?? '', result.movedCount))
         onClose()
       },
     })
@@ -27,26 +27,24 @@ export function MergeDialog({ source, categories, onClose }: { source: Category;
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Merge “{source.name}”</DialogTitle>
-          <DialogDescription>
-            Its transactions move to the category you pick, then “{source.name}” is archived.
-          </DialogDescription>
+          <DialogTitle>{ui.categories.mergeTitle(source.name)}</DialogTitle>
+          <DialogDescription>{ui.categories.mergeHint(source.name)}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
-          <Label htmlFor="merge-target">Merge into</Label>
+          <Label htmlFor="merge-target">{ui.categories.mergeInto}</Label>
           <Select value={targetId} onValueChange={setTargetId}>
-            <SelectTrigger id="merge-target" className="w-full"><SelectValue placeholder="Choose a category" /></SelectTrigger>
+            <SelectTrigger id="merge-target" className="w-full"><SelectValue placeholder={ui.categories.chooseCategory} /></SelectTrigger>
             <SelectContent>
               {targets.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground">
-            {plural(count, 'transaction')} will move{target ? ` to “${target.name}”` : ''}.
+            {ui.categories.willMove(count, target?.name)}
           </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={!target || merge.isPending}>Merge</Button>
+          <Button variant="outline" onClick={onClose}>{ui.common.cancel}</Button>
+          <Button onClick={submit} disabled={!target || merge.isPending}>{ui.categories.merge}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

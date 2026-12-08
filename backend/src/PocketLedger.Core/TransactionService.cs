@@ -117,6 +117,20 @@ public sealed class TransactionService(PocketLedgerDbContext db)
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Deletes for good the rows in Trash longer than <see cref="Transaction.TrashRetention"/>. Runs on every /me (each
+    /// app load), so no background job is needed. A row a kept fee still points at stays until that fee goes too.
+    /// </summary>
+    public async Task PurgeTrashAsync(CancellationToken ct)
+    {
+        var cutoff = DateTime.UtcNow - Transaction.TrashRetention;
+        var all = db.TransactionsIncludingTrash;
+        await all
+            .Where(t => t.IsDeleted && t.DeletedAtUtc < cutoff
+                && !all.Any(f => f.LinkedTxnId == t.Id && !(f.IsDeleted && f.DeletedAtUtc < cutoff)))
+            .ExecuteDeleteAsync(ct);
+    }
+
     /// <summary>B1–B4 and the transfer shape (§5.4). Returns the source account, for the B5/B6 warnings.</summary>
     private async Task<Account> ApplyAsync(Transaction txn, SaveTransactionRequest r, CancellationToken ct)
     {

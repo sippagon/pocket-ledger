@@ -26,6 +26,7 @@ import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { CategoryDialog } from './CategoryDialog'
 import { MergeDialog } from './MergeDialog'
+import { ui } from '@/lib/i18n'
 
 const COLUMNS = 'grid grid-cols-[24px_minmax(0,1fr)_120px_140px_100px_32px] items-center gap-3'
 
@@ -44,38 +45,38 @@ function CategoryRow({ category: c, draggable, actions }: { category: Category; 
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(COLUMNS, 'border-t bg-card px-4 py-2', c.isArchived && 'opacity-60', isDragging && 'relative z-10 shadow-md')}>
       <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} disabled={!draggable}
-        aria-label={`Reorder ${c.name}`}
+        aria-label={ui.categories.reorder(c.name)}
         className="flex size-6 cursor-grab items-center justify-center rounded text-muted-foreground disabled:cursor-default disabled:opacity-30">
         <GripVerticalIcon className="size-4" aria-hidden />
       </button>
       <span className="flex min-w-0 items-center gap-2.5">
         <CategoryIcon icon={c.icon} color={c.color} />
         <span className="truncate text-sm font-medium">{c.name}</span>
-        {c.isSystem && <Badge variant="outline" className="text-muted-foreground">System</Badge>}
+        {c.isSystem && <Badge variant="outline" className="text-muted-foreground">{ui.categories.system}</Badge>}
       </span>
       <span className="text-right text-sm tabular-nums">{c.transactionCount}</span>
       <span className="text-right text-sm tabular-nums">{formatMoney(c.periodTotal)}</span>
       <Badge variant={c.isArchived ? 'secondary' : 'outline'} className={cn(!c.isArchived && 'border-transparent')}>
-        {c.isArchived ? 'Archived' : 'Active'}
+        {c.isArchived ? ui.categories.archived : ui.categories.active}
       </Badge>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={`Actions for ${c.name}`}>
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={ui.masterData.actionsFor(c.name)}>
             <MoreHorizontalIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onSelect={() => actions.onEdit(c)}>Edit name, icon &amp; color</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => actions.onEdit(c)}>{ui.categories.editMenu}</DropdownMenuItem>
           {!c.isSystem && (
             <>
-              <DropdownMenuItem disabled={c.isArchived} onSelect={() => actions.onMerge(c)}>Merge into…</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => actions.onArchive(c)}>{c.isArchived ? 'Unarchive' : 'Archive'}</DropdownMenuItem>
+              <DropdownMenuItem disabled={c.isArchived} onSelect={() => actions.onMerge(c)}>{ui.categories.mergeMenu}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => actions.onArchive(c)}>{c.isArchived ? ui.masterData.unarchive : ui.masterData.archive}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" disabled={!c.canDelete} onSelect={() => actions.onDelete(c)}
                 className="flex-col items-start gap-0.5">
-                Delete
+                {ui.common.delete}
                 {!c.canDelete && (
-                  <span className="text-xs text-muted-foreground">In use by transactions (Trash included). Archive or merge instead.</span>
+                  <span className="text-xs text-muted-foreground">{ui.categories.inUse}</span>
                 )}
               </DropdownMenuItem>
             </>
@@ -118,40 +119,40 @@ export function CategoriesPage() {
     onEdit: setEditing,
     onMerge: setMerging,
     onArchive: (c) => archive.mutate({ id: c.id, archive: !c.isArchived },
-      { onSuccess: () => toast.success(`${c.name} ${c.isArchived ? 'unarchived' : 'archived'}`) }),
+      { onSuccess: () => toast.success(ui.masterData.archivedToast(c.name, !c.isArchived)) }),
     onDelete: setDeleting,
   }
 
   return (
     <>
-      <PageHeader title="Categories">
-        <Badge variant="secondary" className="mr-auto text-muted-foreground">Master data</Badge>
-        <Button onClick={() => setEditing('new')}><PlusIcon /> New category</Button>
+      <PageHeader title={ui.categories.title}>
+        <Badge variant="secondary" className="mr-auto text-muted-foreground">{ui.nav.masterData}</Badge>
+        <Button onClick={() => setEditing('new')}><PlusIcon /> {ui.categories.add}</Button>
       </PageHeader>
 
       <main className="flex w-full flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs value={kind} onValueChange={(k) => setKind(k as CategoryKind)}>
             <TabsList>
-              <TabsTrigger value="Expense">Expense · {activeCount('Expense')}</TabsTrigger>
-              <TabsTrigger value="Income">Income · {activeCount('Income')}</TabsTrigger>
+              <TabsTrigger value="Expense">{ui.common.types.Expense} · {activeCount('Expense')}</TabsTrigger>
+              <TabsTrigger value="Income">{ui.common.types.Income} · {activeCount('Income')}</TabsTrigger>
             </TabsList>
           </Tabs>
           <div className="flex items-center gap-3">
             <div className="relative w-56">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter categories…"
-                aria-label="Filter categories" className="pl-9" />
+              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={ui.categories.filterPlaceholder}
+                aria-label={ui.categories.filter} className="pl-9" />
             </div>
             <Switch id="show-archived-categories" checked={showArchived} onCheckedChange={setShowArchived} />
-            <Label htmlFor="show-archived-categories">Show archived</Label>
+            <Label htmlFor="show-archived-categories">{ui.masterData.showArchived}</Label>
           </div>
         </div>
 
         <div className="overflow-hidden rounded-xl border bg-card">
           <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground')}>
-            <span /><span>Category</span><span className="text-right">Transactions</span>
-            <span className="text-right">This month</span><span>Status</span><span />
+            <span /><span>{ui.categories.columns.category}</span><span className="text-right">{ui.categories.columns.transactions}</span>
+            <span className="text-right">{ui.categories.columns.thisMonth}</span><span>{ui.categories.columns.status}</span><span />
           </div>
 
           {isPending && <div className="flex flex-col gap-2 border-t p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</div>}
@@ -163,15 +164,14 @@ export function CategoriesPage() {
           </DndContext>
 
           {!isPending && rows.length === 0 && (
-            <p className="border-t px-4 py-8 text-center text-sm text-muted-foreground">No categories match.</p>
+            <p className="border-t px-4 py-8 text-center text-sm text-muted-foreground">{ui.categories.noMatch}</p>
           )}
 
           <div className="flex justify-between border-t px-4 py-2.5 text-[13px] text-muted-foreground">
             <span>
-              Showing {rows.length} of {ofKind.length} · {ofKind.filter((c) => c.isSystem).length} system ·{' '}
-              {ofKind.filter((c) => c.isArchived).length} archived
+              {ui.categories.footer(rows.length, ofKind.length, ofKind.filter((c) => c.isSystem).length, ofKind.filter((c) => c.isArchived).length)}
             </span>
-            <span>Drag ⋮⋮ to reorder · the order is used in the add-transaction grid</span>
+            <span>{ui.categories.dragHint}</span>
           </div>
         </div>
       </main>
@@ -182,9 +182,9 @@ export function CategoriesPage() {
       )}
       {merging && <MergeDialog source={merging} categories={all} onClose={() => setMerging(null)} />}
 
-      <ConfirmDialog open={!!deleting} destructive title={`Delete “${deleting?.name}”?`}
-        description="No transactions use it. This can't be undone." confirmLabel="Delete" onClose={() => setDeleting(null)}
-        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(`${deleting.name} deleted`) })} />
+      <ConfirmDialog open={!!deleting} destructive title={ui.masterData.deleteTitle(deleting?.name ?? '')}
+        description={ui.categories.deleteText} confirmLabel={ui.common.delete} onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => toast.success(ui.masterData.deleted(deleting.name)) })} />
     </>
   )
 }

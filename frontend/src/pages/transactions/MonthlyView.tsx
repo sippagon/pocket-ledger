@@ -4,9 +4,10 @@ import type { MonthSummary } from '@/lib/api/summary'
 import { formatMoney } from '@/lib/money'
 import { fromIsoDate } from '@/lib/period'
 import { cn } from '@/lib/utils'
+import { ui } from '@/lib/i18n'
 
-const short = (date: string) => fromIsoDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-const monthName = (month: number) => new Date(2000, month - 1, 1).toLocaleDateString('en-US', { month: 'long' })
+const short = (date: string) => fromIsoDate(date).toLocaleDateString(ui.locale, { day: 'numeric', month: 'short' })
+const monthName = (month: number) => new Date(2000, month - 1, 1).toLocaleDateString(ui.locale, { month: 'long' })
 
 /** §9.4 S2 Monthly tab: the year's 12 periods. Clicking a row opens that month on the Daily tab. */
 export function MonthlyView({ months, today, showDates, onOpen }:
@@ -17,11 +18,11 @@ export function MonthlyView({ months, today, showDates, onOpen }:
       <Table className="tabular-nums">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Period</TableHead>
-            <TableHead className="text-right">Income</TableHead>
-            <TableHead className="text-right">Expense</TableHead>
-            <TableHead className="text-right">Net</TableHead>
-            <TableHead className="pr-4 text-right">Transactions</TableHead>
+            <TableHead className="pl-4">{ui.transactions.period}</TableHead>
+            <TableHead className="text-right">{ui.common.types.Income}</TableHead>
+            <TableHead className="text-right">{ui.common.types.Expense}</TableHead>
+            <TableHead className="text-right">{ui.common.net}</TableHead>
+            <TableHead className="pr-4 text-right">{ui.nav.transactions}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -31,7 +32,7 @@ export function MonthlyView({ months, today, showDates, onOpen }:
             return (
               <TableRow key={m.month} className={cn('cursor-pointer', m.count === 0 && 'text-muted-foreground')}
                 onClick={() => onOpen(m.month)} onKeyDown={(e) => e.key === 'Enter' && onOpen(m.month)} tabIndex={0}
-                aria-label={`Open ${monthName(m.month)} on the Daily tab`}>
+                aria-label={ui.transactions.openMonth(monthName(m.month))}>
                 <TableCell className={cn('pl-4', current && 'font-semibold')}>
                   {monthName(m.month)}
                   {showDates && <span className="ml-2 text-xs font-normal text-muted-foreground">{short(m.from)} – {short(m.to)}</span>}
