@@ -1,7 +1,8 @@
 # Deploying Pocket Ledger to Azure
 
-Everything in `main.bicep` runs on free tiers: App Service F1 (API), Static Web Apps Free (frontend),
-Azure SQL free offer (auto-pauses at the free limit), and a $1/month budget alert.
+Everything in `main.bicep` runs on free tiers: one App Service plan F1 (Linux) hosting two web apps, the API
+(.NET 10) and the SPA (Node 22, serving the built files with `serve -s`); Azure SQL free offer (auto-pauses at
+the free limit); and a $1/month budget alert.
 
 ## Two different object IDs
 
@@ -10,7 +11,9 @@ Azure SQL free offer (auto-pauses at the free limit), and a $1/month budget aler
 | Token `oid` (`00000000-0000-0000-…`) | The access token / Access denied screen | `allowedObjectIds` (API allow-list) |
 | Portal object ID | Azure Portal → Microsoft Entra ID → Users → you | `sqlAdminObjectId` (SQL admin) |
 
-## 1. Deploy the resources
+## 1. Create the resources
+
+With Bicep (recommended):
 
 ```powershell
 az login
@@ -22,27 +25,50 @@ az deployment group create --resource-group rg-pocketledger --template-file infr
                budgetEmail=<your-email>
 ```
 
-Note the outputs: `apiName`, `apiUrl`, `webUrl`.
+Note the outputs: `apiName`, `apiUrl`, `webName`, `webUrl`. If the free plan hits a quota, add `location=eastasia`.
+
+Or in the Portal, match what the template sets:
+
+| Resource | Settings |
+|---|---|
+| App Service plan | Linux, F1 (Free) |
+| API web app | Runtime **.NET 10**; Always On off; HTTPS only; **system-assigned identity on**. App settings: `Auth__ClientId` = client ID, `Auth__Authority` = `https://login.microsoftonline.com/consumers`, `Auth__Audience` = `api://<client-id>`, `Auth__AllowedObjectIds__0` = token `oid`, `Cors__Origins__0` = the SPA's `https://…azurewebsites.net` URL. Connection string `PocketLedger` (type SQLAzure): `Server=tcp:<sql-server>.database.windows.net,1433;Database=PocketLedger;Authentication=Active Directory Default;Encrypt=True;` |
+| SPA web app | Runtime **Node 22 LTS**; Always On off; HTTPS only; Startup Command **`npm start`**; app setting `SCM_DO_BUILD_DURING_DEPLOYMENT` = `false` |
+| Azure SQL | Server with Microsoft Entra-only authentication (you as admin); database `PocketLedger`, General Purpose serverless Gen5, max 2 vCores, free offer on, "auto-pause when the free limit is reached"; firewall: allow Azure services |
 
 ## 2. Let the API into the database
 
 Open the `PocketLedger` database as the SQL admin (SSMS with "Microsoft Entra MFA", or the Portal query
-editor), replace `<api-name>` in `grant-api-db-access.sql`, and run it once.
+editor), replace `<api-name>` in `grant-api-db-access.sql` with the API web app's name, and run it once. The
+API creates its tables on first start.
 
 ## 3. Entra app registration
 
-Add `<webUrl>/login` as an SPA redirect URI.
+Under Authentication → Single-page application, add `<webUrl>/login` as a redirect URI.
 
 ## 4. GitHub Actions settings (Settings → Secrets and variables → Actions)
 
 | Kind | Name | Value |
 |---|---|---|
-| Variable | `AZURE_WEBAPP_NAME` | `apiName` output |
-| Secret | `AZURE_WEBAPP_PUBLISH_PROFILE` | Portal → API web app → Download publish profile (enable "SCM Basic Auth" first) |
-| Variable | `VITE_API_BASE_URL` | `apiUrl` output |
+| Variable | `AZURE_WEBAPP_NAME` | API web app name (`apiName`) |
+| Secret | `AZURE_WEBAPP_PUBLISH_PROFILE` | API web app → Download publish profile |
+| Variable | `AZURE_WEBAPP_NAME_FE` | SPA web app name (`webName`) |
+| Secret | `AZURE_WEBAPP_PUBLISH_PROFILE_FE` | SPA web app → Download publish profile |
+| Variable | `VITE_API_BASE_URL` | API URL (`apiUrl`), no trailing slash |
 | Variable | `VITE_ENTRA_CLIENT_ID` | client ID |
 | Variable | `VITE_ENTRA_API_SCOPE` | `api://<client-id>/access_as_user` |
 | Variable | `VITE_APP_VERSION` | e.g. `1.0.0` |
-| Secret | `AZURE_STATIC_WEB_APPS_API_TOKEN` | Portal → Static Web App → Manage deployment token |
 
-Pushes to `main` then build, test and deploy both apps. Until the variables exist, the workflows only build and test.
+Publish profiles need basic-auth publishing: on each web app, Configuration → General settings → **SCM Basic
+Auth Publishing: On**, then download the profile.
+
+The `VITE_*` values are baked into the frontend at build time: after changing one, run the Frontend workflow
+again.
+
+## 5. First deploy
+
+GitHub → Actions → run **Backend**, then **Frontend** ("Run workflow"). After that, pushes to `main` deploy the
+app whose folder changed. Until the variables exist, the workflows only build and test.
+
+The first visit after idle can take 30–60 s (free App Service waking, database resuming); the app shows
+"Waking up the database…".

@@ -4,9 +4,6 @@
 @description('Region for the API and database. Southeast Asia is closest to Bangkok (D6).')
 param location string = 'southeastasia'
 
-@description('Static Web Apps is not offered in every region; East Asia is the nearest. Content is served from a global CDN either way.')
-param swaLocation string = 'eastasia'
-
 @description('Short, lowercase prefix for resource names, e.g. "pocketledger".')
 @maxLength(16)
 param namePrefix string = 'pocketledger'
@@ -31,6 +28,7 @@ param budgetStartDate string = '${utcNow('yyyy-MM')}-01'
 
 var suffix = uniqueString(resourceGroup().id)
 var apiName = '${namePrefix}-api-${suffix}'
+var webName = '${namePrefix}-web-${suffix}'
 var databaseName = 'PocketLedger'
 
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
@@ -41,11 +39,27 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   properties: { reserved: true }
 }
 
-resource swa 'Microsoft.Web/staticSites@2024-04-01' = {
-  name: '${namePrefix}-web'
-  location: swaLocation
-  sku: { name: 'Free', tier: 'Free' }
-  properties: {}
+// The SPA: a Linux Node app on the same free plan. The deployed package's start script runs `serve -s`
+// (index.html fallback for client routes); see .github/workflows/frontend.yml.
+resource web 'Microsoft.Web/sites@2024-04-01' = {
+  name: webName
+  location: location
+  kind: 'app,linux'
+  properties: {
+    serverFarmId: plan.id
+    httpsOnly: true
+    siteConfig: {
+      linuxFxVersion: 'NODE|22-lts'
+      appCommandLine: 'npm start'
+      alwaysOn: false // not available on F1
+      ftpsState: 'Disabled'
+      minTlsVersion: '1.2'
+      http20Enabled: true
+      appSettings: [
+        { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: 'false' } // GitHub Actions builds it
+      ]
+    }
+  }
 }
 
 resource sql 'Microsoft.Sql/servers@2023-08-01' = {
@@ -105,7 +119,7 @@ resource api 'Microsoft.Web/sites@2024-04-01' = {
           { name: 'Auth__ClientId', value: entraClientId }
           { name: 'Auth__Authority', value: '${environment().authentication.loginEndpoint}consumers' }
           { name: 'Auth__Audience', value: 'api://${entraClientId}' }
-          { name: 'Cors__Origins__0', value: 'https://${swa.properties.defaultHostname}' }
+          { name: 'Cors__Origins__0', value: 'https://${web.properties.defaultHostName}' }
         ],
         map(allowedObjectIds, (oid, i) => { name: 'Auth__AllowedObjectIds__${i}', value: oid })
       )
@@ -142,5 +156,6 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
 
 output apiName string = api.name
 output apiUrl string = 'https://${api.properties.defaultHostName}'
-output webUrl string = 'https://${swa.properties.defaultHostname}'
+output webName string = web.name
+output webUrl string = 'https://${web.properties.defaultHostName}'
 output sqlServer string = sql.properties.fullyQualifiedDomainName

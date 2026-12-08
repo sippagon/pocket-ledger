@@ -5,7 +5,7 @@ A personal finance app for logging income, expenses and transfers, and seeing wh
 It replaces Realbyte *Money Manager*: the same daily-ledger habit, but with the data in **your own
 database**, balances that follow one written formula, and an import that never overwrites what you
 already have. Sign-in uses **Microsoft Entra ID** with a personal Microsoft account, and the API only
-answers allow-listed object IDs. It runs on Azure free tiers: Static Web Apps, App Service and Azure SQL.
+answers allow-listed object IDs. It runs on Azure free tiers: two App Service web apps (API and frontend) and Azure SQL.
 
 ## What it does
 
@@ -140,8 +140,8 @@ container.
 ## Deploy
 
 Pushes to `main` run two GitHub Actions workflows, `backend.yml` and `frontend.yml`. Each builds and
-tests its app, then deploys it: the API to App Service and the SPA to Static Web Apps. Each deploy step
-runs only once its repository variables are set (`AZURE_WEBAPP_NAME`, `VITE_API_BASE_URL`). The Azure
+tests its app, then deploys it to its own App Service web app (the SPA is served with `serve -s`). Each deploy step
+runs only once its repository variables are set (`AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_NAME_FE`). The Azure
 resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](infra/README.md).
 
 ## Status
