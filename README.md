@@ -61,7 +61,7 @@ Light, dark and system themes. The sidebar collapses to icons.
 
 | Layer | Tech |
 |---|---|
-| Frontend | Vite, React 19, TypeScript, Tailwind v4, shadcn/ui (Radix), TanStack Query, React Router, decimal.js |
+| Frontend | Vite, React 19, TypeScript, Tailwind v4, shadcn/ui (Radix), TanStack Query, React Router, decimal.js, Recharts |
 | Backend | ASP.NET Core 10 (controllers), EF Core 10 |
 | Data | SQL Server: LocalDB in development, Azure SQL (free offer, serverless) in production |
 | Auth | Microsoft Entra ID (personal accounts) via MSAL redirect; API allow-list on the token `oid` |

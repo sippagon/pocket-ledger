@@ -77,8 +77,9 @@ regenerating it, which would drop local data.
 - **Business rules** live in the Core services and fail with `RuleException` (`NotFound` 404, `Conflict`
   409, `Invalid` 400), which the API returns as Problem Details. The frontend shows `detail` in a toast
   unless a mutation sets `meta: { handlesErrors: true }`.
-- **Trash.** Transactions also have a `SoftDelete` filter. Code that must count trashed rows (delete-in-use
-  checks, merge) lifts only that filter: `IgnoreQueryFilters([PocketLedgerDbContext.SoftDeleteFilter])`.
+- **Trash.** Transactions also have a `SoftDelete` filter. Code that must see trashed rows (delete-in-use
+  checks, merge, restore) uses `db.TransactionsIncludingTrash`, which lifts only that filter. Rows trashed
+  in one action share `DeletedAtUtc`, which is how a restore brings back exactly those rows.
 - **Balances** have one implementation: `Balances.EffectsAsync` (one grouped query, §5.4). Never store a
   balance; anything that needs one calls it.
 - **Transactions** are created with a client-generated `Id` (a retried POST returns the stored row) and
@@ -93,7 +94,16 @@ regenerating it, which would drop local data.
   always carry a sign or label too. Add components with `npx shadcn@latest add <name>`, piping `yes n`
   so it keeps existing files instead of stopping at the overwrite prompt.
 - **Server state** goes through TanStack Query hooks in `lib/api/`. Every mutation refetches the active
-  queries (the `MutationCache` in `App.tsx`), so hooks add no invalidation of their own.
+  queries (the `MutationCache` in `App.tsx`), so hooks add no invalidation of their own. The one exception
+  is `/me`: `useUpdateSettings` writes it from the PUT response.
+- **The selected month** lives in `?month=` through `usePeriod()`, so Transactions and Stats agree and
+  links keep it. Totals within one month (day totals, Calendar, Stats by category) are computed in the
+  browser from that month's `useTransactions` list; the API aggregates only ranges of months
+  (`/summary/monthly`).
+- **Keyboard shortcuts** go through `useShortcuts()`, which skips typing, modifiers and open dialogs.
+- **Charts** use the shadcn chart component (Recharts) on lazily loaded pages only (`lazy()` in `App.tsx`),
+  so Recharts stays out of the main bundle. A chart never identifies things by color alone: it carries
+  labels, a legend, or a table beside it.
 
 ## Troubleshooting
 
