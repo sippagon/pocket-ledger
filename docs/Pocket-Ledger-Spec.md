@@ -12,7 +12,7 @@
 
 | Version | Changes |
 |---|---|
-| v0.3.1 | Decisions made while building M2–M3: accounts can be deleted while no transaction uses them (§6); transaction rows carry the Edit / Duplicate / Delete menu, and the add/edit sheet has none (§9.4 S2, S3); B5/B6 warnings show in the save toast (§9.4 S3) |
+| v0.3.1 | Portal single sign-on added to v1.1 (§3.2). Decisions made while building M2–M3: accounts can be deleted while no transaction uses them (§6); transaction rows carry the Edit / Duplicate / Delete menu, and the add/edit sheet has none (§9.4 S2, S3); B5/B6 warnings show in the save toast (§9.4 S3) |
 | v0.3 | Implementation handoff (§15); open questions resolved with defaults (§12); .NET 10 pinned; Calendar / Monthly / Stats / Settings screen specs (§9.4); export format and import edge cases (§8.6); design tokens and category palette (Appendix A); net worth colors and collapsible transaction list (§9.1) |
 | v0.2 | MVP scope changes (§3.1): **removed subcategory and description** from transactions; categories defined as **master data** with a default list (§5.3); account types cut to **Bank, Credit Card, E-Wallet**; balance formula specified and validated for income, expense and transfer (§5.4); import behavior with **existing data** defined (§8); auth aligned with the worklog repo (§7.6); ASCII wireframes replaced by the Design artifact (§9) |
 | v0.1 | First draft |
@@ -125,6 +125,14 @@ Priorities: **Must** = MVP (v1.0), **Should** = v1.1, **Could** = v2+, **Won't**
 - **Responsive / PWA:** phone layout (sidebar becomes a drawer, add form becomes a bottom sheet), installable, offline add queue.
 - **Trends:** 6/12-month bar chart by category; income vs expense line.
 - **Reconcile:** enter an account's real balance; the app creates a *Balance Adjustment* transaction for the difference.
+- **Portal single sign-on:** a separate portal SPA (sign in once, tiles for Worklog and Pocket Ledger) opens this app
+  already signed in. The tile links with `?login_hint=<email>`; on arrival without a session the app calls
+  `loginRedirect({ loginHint, prompt: 'none' })`, which returns at once while the Microsoft session is alive, and
+  falls back to the normal sign-in button when it fails (`login_required`). Opened directly, the app keeps
+  `prompt: 'select_account'`. A full-page redirect, not `ssoSilent()`, because hidden-iframe SSO breaks under
+  third-party cookie blocking. Frontend-only here: the API and allow-list stay as they are; add the portal's
+  origin as a redirect URI. Before building it, give each app its own app registration or API scope, so a token
+  for one app's API isn't accepted by the other's.
 
 ### 3.3 v2+ (Could)
 

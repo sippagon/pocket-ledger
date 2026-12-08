@@ -128,6 +128,8 @@ categories · M3 transactions, balances and the daily view.
 **Open:**
 - **M4:** Calendar and Monthly tabs, Stats (category donut with drill-down), Settings.
 - **M5:** Money Manager `.xlsx` import (merge, replace a date range, replace all, undo) and CSV/XLSX export.
+- **Later (v1.1):** budgets, recurring transactions, phone layout, and single sign-on from a Worklog /
+  Pocket Ledger portal. See spec §3.2.
 
 Milestone scope is in spec §15.
 
