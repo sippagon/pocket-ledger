@@ -44,14 +44,13 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      # A Linux Node App Service doesn't serve bare static files: ship a package.json whose start script runs
-      # `serve -s` (SPA fallback to index.html; serve.json adds the security headers). Same setup as worklog.
+      # A Linux Node App Service doesn't serve bare static files. Ship server.mjs (no npm packages: nothing to
+      # install on a cold start, little CPU) and a package.json whose start script runs it.
       - name: Prepare App Service package
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_WEBAPP_NAME_FE != ''
-        working-directory: frontend/dist
-        run: >
-          node -e "require('fs').writeFileSync('package.json', JSON.stringify({ name: 'pocket-ledger-web', private: true,
-          scripts: { start: 'npx --yes serve@14 -s . --listen tcp://0.0.0.0:\$PORT' } }, null, 2))"
+        run: |
+          cp server.mjs dist/
+          node -e "require('fs').writeFileSync('dist/package.json', JSON.stringify({ name: 'pocket-ledger-web', private: true, type: 'module', scripts: { start: 'node server.mjs' } }, null, 2))"
 
       - name: Deploy to Azure Web App
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_WEBAPP_NAME_FE != ''

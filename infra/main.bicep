@@ -39,8 +39,8 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   properties: { reserved: true }
 }
 
-// The SPA: a Linux Node app on the same free plan. The deployed package's start script runs `serve -s`
-// (index.html fallback for client routes); see .github/workflows/frontend.yml.
+// The SPA: a Linux Node app on the same free plan. The deployed package's start script runs frontend/server.mjs
+// (no npm packages; index.html fallback for client routes); see .github/workflows/frontend.yml.
 resource web 'Microsoft.Web/sites@2024-04-01' = {
   name: webName
   location: location

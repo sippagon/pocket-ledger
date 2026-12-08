@@ -51,7 +51,8 @@ jobs:
 
       - name: Publish
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_WEBAPP_NAME != ''
-        run: dotnet publish backend/src/PocketLedger.Api/PocketLedger.Api.csproj -c Release -o publish --no-build
+        # ReadyToRun precompiles for Linux x64, so each cold start (free tier sleeps after ~20 min) JITs far less.
+        run: dotnet publish backend/src/PocketLedger.Api/PocketLedger.Api.csproj -c Release -o publish -r linux-x64 --self-contained false -p:PublishReadyToRun=true
 
       - name: Deploy to Azure Web App
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_WEBAPP_NAME != ''

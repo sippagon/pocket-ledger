@@ -140,7 +140,7 @@ container.
 ## Deploy
 
 Pushes to `main` run two GitHub Actions workflows, `backend.yml` and `frontend.yml`. Each builds and
-tests its app, then deploys it to its own App Service web app (the SPA is served with `serve -s`). Each deploy step
+tests its app, then deploys it to its own App Service web app (the SPA is served by `frontend/server.mjs`, with no npm packages). Each deploy step
 runs only once its repository variables are set (`AZURE_WEBAPP_NAME`, `AZURE_WEBAPP_NAME_FE`). The Azure
 resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](infra/README.md).
 

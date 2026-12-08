@@ -1,7 +1,7 @@
 # Deploying Pocket Ledger to Azure
 
 Everything in `main.bicep` runs on free tiers: one App Service plan F1 (Linux) hosting two web apps, the API
-(.NET 10) and the SPA (Node 22, serving the built files with `serve -s`); Azure SQL free offer (auto-pauses at
+(.NET 10) and the SPA (Node 22, serving the build with `frontend/server.mjs`, which needs no npm packages); Azure SQL free offer (auto-pauses at
 the free limit); and a $1/month budget alert.
 
 ## Two different object IDs
@@ -72,3 +72,20 @@ app whose folder changed. Until the variables exist, the workflows only build an
 
 The first visit after idle can take 30–60 s (free App Service waking, database resuming); the app shows
 "Waking up the database…".
+
+## Staying inside the free plan
+
+F1 allows each app **60 CPU minutes a day** and **165 MB of outbound data a day**; past either, the app stops
+with **Error 403** until the quota resets (App Service → Quotas shows usage and the reset time). What keeps
+usage low:
+
+- **No crash loops.** A failed database migration is logged and retried in the background (1, 5, 15, 60 min)
+  instead of stopping the API, which App Service would restart over and over. Check Log stream for the error.
+  Bad Auth settings still stop the API on purpose (it never runs open), so set them before the first start.
+- **Cheap cold starts.** The API is published ReadyToRun for Linux and uses workstation GC; EF Core logs only
+  warnings. The SPA's `server.mjs` has nothing to install.
+- **Less data.** `server.mjs` sends Brotli/gzip (the main script drops from about 1.1 MB to 270 KB) and lets
+  browsers cache fingerprinted assets for a year.
+
+If the quotas still get in the way, one **B1** plan (Basic, about US$13/month in US regions, a little more in
+Southeast Asia; check the pricing calculator) removes them for both apps and allows Always On.
