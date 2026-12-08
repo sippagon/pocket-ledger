@@ -12,6 +12,7 @@
 
 | Version | Changes |
 |---|---|
+| v0.3.3 | M5, after checking a real Money Manager export (§8): columns are Period (date and time to the second), Accounts, Category, Subcategory, Note, the base-currency amount headed by its code (THB), Income/Expense, Tag, Description, Amount, Currency and a second Accounts column (amount in the account's currency); a transfer row's Category holds the other account; "Income Balance" / "Expense Balance" rows ("Modified Bal.") import as Balance Adjustment. Category names drop a leading emoji ("🍜 Food" → "Food"). Tests build Money Manager-shaped workbooks in code instead of committing a copy of a real file. Undo deletes the rows an import added (rather than trashing them) so the accounts and categories it created can be removed too. The opening-balance back-solve (§8.4) is not built: Money Manager's balance rows already carry starting balances. Cash accounts can't be pre-selected as E-Wallet (§12 D1): the export doesn't show account groups. One DB transaction plus the unique import key stand in for a per-user import lock. Settings gains **Reset data** (`POST /api/settings/reset`, typed `RESET` confirmation): deletes the user's transactions (Trash included), accounts, categories, imports and settings, then re-provisions the defaults |
 | v0.3.2 | Decisions made while building M4: the Calendar tab and Stats compute their totals from the period's transaction list the SPA already loads, so `/summary/daily` and `/stats/categories` are not built (§6); theme is saved per browser, not in UserSettings (§9.4 S8); Stats (§9.4 S4) stacks the charts above a full-width ranked table (share bar per row); the category chart switches between a donut and ranked bars (7 largest plus "Other"), and beside it a line chart shows income and expense for each month of the year, pulling the year view of v1.1 "Trends" forward |
 | v0.3.1 | Portal single sign-on added to v1.1 (§3.2). Decisions made while building M2–M3: accounts can be deleted while no transaction uses them (§6); transaction rows carry the Edit / Duplicate / Delete menu, and the add/edit sheet has none (§9.4 S2, S3); B5/B6 warnings show in the save toast (§9.4 S3) |
 | v0.3 | Implementation handoff (§15); open questions resolved with defaults (§12); .NET 10 pinned; Calendar / Monthly / Stats / Settings screen specs (§9.4); export format and import edge cases (§8.6); design tokens and category palette (Appendix A); net worth colors and collapsible transaction list (§9.1) |
@@ -586,7 +587,7 @@ Replace modes need an explicit confirmation that states the count, e.g. *"1,204 
 | I3 | You logged "Food ฿120 KBank 5 Dec" in the app; the export also has it | Flagged as possible duplicate, default Skip |
 | I4 | You changed an amount in Money Manager after importing | Flagged "Changed?"; existing kept unless you choose otherwise |
 | I5 | Replace date range | Old rows in range → Trash; file rows added; rows outside range untouched |
-| I6 | Undo an import | Added rows → Trash, replaced rows restored, new unused accounts/categories removed; balances back to before |
+| I6 | Undo an import | Added rows removed, replaced rows restored, new unused accounts/categories removed; balances back to before |
 | I7 | File has a non-THB row | Flagged and skipped; reported in the summary |
 | I8 | Error halfway through commit | Nothing is saved |
 

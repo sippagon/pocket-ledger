@@ -16,6 +16,8 @@ public sealed class Category : Entity
     public string? SystemKey { get; set; }
     public bool IsArchived { get; set; }
     public int SortOrder { get; set; }
+    /// <summary>The import that created it; undoing that import removes it if nothing else uses it.</summary>
+    public Guid? ImportBatchId { get; set; }
 
     public bool IsSystem => SystemKey is not null;
 

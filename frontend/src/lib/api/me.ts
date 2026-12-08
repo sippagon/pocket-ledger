@@ -31,3 +31,15 @@ export function useUpdateSettings() {
     onSuccess: (settings) => client.setQueryData<Me>(['me'], (me) => (me ? { ...me, settings } : me)),
   })
 }
+
+/** Deletes all of the user's data and starts over with the defaults; every cached list is refetched. */
+export function useResetData() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiFetch<Settings>('/api/settings/reset', { method: 'POST' }),
+    onSuccess: (settings) => {
+      client.setQueryData<Me>(['me'], (me) => (me ? { ...me, settings } : me))
+      void client.invalidateQueries()
+    },
+  })
+}

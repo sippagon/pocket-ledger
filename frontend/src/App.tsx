@@ -13,7 +13,7 @@ import { ThemeProvider } from '@/lib/theme'
 import { AccountsPage } from '@/pages/accounts/AccountsPage'
 import { CategoriesPage } from '@/pages/categories/CategoriesPage'
 import { LoginPage } from '@/pages/LoginPage'
-import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { ImportExportPage } from '@/pages/import/ImportExportPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { TransactionsPage } from '@/pages/transactions/TransactionsPage'
 
@@ -56,7 +56,7 @@ export default function App() {
                     <Route path="/stats" element={<Suspense><StatsPage /></Suspense>} />
                     <Route path="/accounts" element={<AccountsPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />
-                    <Route path="/import" element={<PlaceholderPage title="Import / Export" milestone="M5" />} />
+                    <Route path="/import" element={<ImportExportPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                   </Route>
                 </Route>

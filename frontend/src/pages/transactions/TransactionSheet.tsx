@@ -1,9 +1,8 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { CalendarIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { DateField } from '@/components/DateField'
 import { Button } from '@/components/ui/button'
-import { Calendar } from '@/components/ui/calendar'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,7 +17,7 @@ import {
   type TransactionType,
 } from '@/lib/api/transactions'
 import { formatMoney, isMoneyInput } from '@/lib/money'
-import { fromIsoDate, ledgerNow, toIsoDate } from '@/lib/period'
+import { ledgerNow } from '@/lib/period'
 import { cn } from '@/lib/utils'
 
 /** Edit an existing transaction, or start a new one (optionally from a template, e.g. Duplicate). */
@@ -211,7 +210,7 @@ function TransactionForm({ request, saving, onSubmit, onCancel, accounts, catego
         )}
 
         <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3">
-          <DateField value={form.date} onChange={(date) => set({ date })} />
+          <DateField id="txn-date" label="Date" value={form.date} onChange={(date) => set({ date })} />
           <div className="grid gap-1.5">
             <Label htmlFor="txn-time">Time</Label>
             <Input id="txn-time" type="time" className="tabular-nums" value={form.time} onChange={(e) => set({ time: e.target.value })} />
@@ -300,31 +299,5 @@ function AllCategories({ categories, onPick }: { categories: Category[]; onPick:
         </Command>
       </PopoverContent>
     </Popover>
-  )
-}
-
-function DateField({ value, onChange }: { value: string; onChange: (date: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const date = fromIsoDate(value)
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor="txn-date">Date</Label>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button id="txn-date" type="button" variant="outline" className="justify-start font-normal tabular-nums">
-            <CalendarIcon className="text-muted-foreground" />
-            {date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar mode="single" selected={date} defaultMonth={date} autoFocus
-            onSelect={(picked) => {
-              if (!picked) return
-              onChange(toIsoDate(picked))
-              setOpen(false)
-            }} />
-        </PopoverContent>
-      </Popover>
-    </div>
   )
 }

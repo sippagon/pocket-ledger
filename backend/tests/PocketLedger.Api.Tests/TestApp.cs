@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -62,12 +64,30 @@ public sealed class TestApp : WebApplicationFactory<Program>
         foreach (var (key, value) in _auth) builder.UseSetting(key, value);
 
         builder.ConfigureTestServices(services =>
+        {
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             {
                 o.ConfigurationManager = null; // no metadata download from Microsoft
                 o.TokenValidationParameters.ValidIssuer = Issuer;
                 o.TokenValidationParameters.IssuerSigningKey = Key;
-            }));
+            });
+            services.ConfigureDbContext<PocketLedgerDbContext>(o => o.AddInterceptors(new FailingTransactionInserts(this)));
+        });
+    }
+
+    /// <summary>While true, every INSERT into [Transaction] fails: a failure in the middle of a write (§8.5 I8).</summary>
+    public bool FailTransactionInserts { get; set; }
+
+    private sealed class FailingTransactionInserts(TestApp app) : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<DbDataReader> result, CancellationToken ct = default)
+        {
+            // EF sends one-row inserts as INSERT and multi-row inserts as MERGE.
+            if (app.FailTransactionInserts && (command.CommandText.Contains("INSERT INTO [Transaction]") || command.CommandText.Contains("MERGE [Transaction]")))
+                throw new InvalidOperationException("Simulated database failure.");
+            return base.ReaderExecutingAsync(command, eventData, result, ct);
+        }
     }
 
     public HttpClient ClientFor(string oid, string scope = "access_as_user")

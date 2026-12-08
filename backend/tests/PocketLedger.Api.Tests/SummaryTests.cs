@@ -56,6 +56,32 @@ public sealed class SummaryTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Reset_deletes_everything_of_this_user_only_and_restores_the_defaults()
+    {
+        var other = app.ClientFor(TestApp.OtherAllowedOid);
+        await other.GetAsync("/api/me");
+        var theirs = await other.PostAsJsonAsync("/api/accounts", new SaveAccountRequest("Not mine", AccountType.Bank, 5m), app.Json);
+        theirs.EnsureSuccessStatusCode();
+
+        var account = await app.CreateAccountAsync();
+        var category = await app.CreateCategoryAsync();
+        await app.AddTransactionAsync(account, category, 10m);
+        await app.AddTransactionAsync(account, category, 20m, deleted: true);
+        (await Put(DayOfWeek.Sunday, 25)).EnsureSuccessStatusCode();
+
+        var reset = await _client.PostAsync("/api/settings/reset", null);
+
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        Assert.Empty((await _client.GetFromJsonAsync<List<AccountDto>>("/api/accounts?includeArchived=true", app.Json))!);
+        Assert.Empty((await _client.GetFromJsonAsync<List<TransactionDto>>("/api/transactions", app.Json))!);
+        var categories = (await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories?includeArchived=true", app.Json))!;
+        Assert.Equal(CategoryCatalog.Defaults.Count, categories.Count);
+        var me = await _client.GetFromJsonAsync<MeResponse>("/api/me", app.Json);
+        Assert.Equal((DayOfWeek.Monday, (byte)1), (me!.Settings.WeekStart, me.Settings.MonthStartDay));
+        Assert.Contains((await other.GetFromJsonAsync<List<AccountDto>>("/api/accounts", app.Json))!, a => a.Name == "Not mine");
+    }
+
+    [Fact]
     public async Task Monthly_refuses_an_out_of_range_year()
     {
         var response = await _client.GetAsync("/api/summary/monthly?year=1");

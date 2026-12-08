@@ -51,9 +51,18 @@ answers allow-listed object IDs. It runs on Azure free tiers: Static Web Apps, A
 - **Merge** one category into another, **archive**, or delete while unused. The two system categories
   (*Fees & Charges* and *Balance Adjustment*) can't be archived or deleted.
 
+### Import / Export
+
+- **Import from Money Manager** (`.xlsx` from More → Backup → Export to Excel) in three steps: upload, map
+  accounts and categories, review. Merge (default), replace the file's date range, or replace everything.
+  Rows already imported are skipped, likely duplicates of manual entries and rows changed in Money Manager
+  are flagged for you to decide, and nothing is saved until you confirm. Undo any import for 30 days.
+- **Export** a date range as CSV (opens in Excel with Thai text) or XLSX (with accounts and categories).
+
 ### Settings
 
 - First day of week, month start day (1–28, with an example period), theme, and your account details.
+- **Reset data:** delete everything and start over with the defaults (type `RESET` to confirm).
 
 Light, dark and system themes. The sidebar collapses to icons.
 
@@ -138,10 +147,10 @@ resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](
 ## Status
 
 **Done:** M0 sign-in and allow-list · M1 database, app shell, theme, CI and infra · M2 accounts and
-categories · M3 transactions, balances and the daily view · M4 calendar, monthly, stats and settings.
+categories · M3 transactions, balances and the daily view · M4 calendar, monthly, stats and settings ·
+M5 Money Manager import and CSV/XLSX export. The phase 1 MVP (spec §3.1) is complete.
 
 **Open:**
-- **M5:** Money Manager `.xlsx` import (merge, replace a date range, replace all, undo) and CSV/XLSX export.
 - **Later (v1.1):** budgets, recurring transactions, phone layout, and single sign-on from a Worklog /
   Pocket Ledger portal. See spec §3.2.
 

@@ -27,4 +27,25 @@ public sealed class SettingsService(PocketLedgerDbContext db, UserProvisioning p
         await db.SaveChangesAsync(ct);
         return SettingsDto.From(settings);
     }
+
+    /// <summary>
+    /// Deletes everything the signed-in user has (transactions including Trash, accounts, categories, imports,
+    /// settings) in one DB transaction, then provisions a fresh start: default settings and the 29 default categories.
+    /// The query filters keep it to this user.
+    /// </summary>
+    public async Task<SettingsDto> ResetAsync(CancellationToken ct)
+    {
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.TransactionsIncludingTrash.ExecuteDeleteAsync(ct); // before accounts and categories (restrict FKs)
+            await db.Accounts.ExecuteDeleteAsync(ct);
+            await db.Categories.ExecuteDeleteAsync(ct);
+            await db.ImportBatches.ExecuteDeleteAsync(ct);
+            await db.ImportPreviews.ExecuteDeleteAsync(ct);
+            await db.UserSettings.ExecuteDeleteAsync(ct);
+            await tx.CommitAsync(ct);
+        });
+        return SettingsDto.From(await provisioning.EnsureAsync(ct));
+    }
 }

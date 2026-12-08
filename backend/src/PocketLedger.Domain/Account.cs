@@ -16,6 +16,8 @@ public sealed class Account : Entity
     public bool IncludeInNetWorth { get; set; } = true;
     public bool IsArchived { get; set; }
     public int SortOrder { get; set; }
+    /// <summary>The import that created it; undoing that import removes it if nothing else uses it.</summary>
+    public Guid? ImportBatchId { get; set; }
 
     public void Rename(string name)
     {

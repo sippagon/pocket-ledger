@@ -24,6 +24,8 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+    public DbSet<ImportPreview> ImportPreviews => Set<ImportPreview>();
 
     /// <summary>Transactions with Trash included (the user filter still applies): for in-use checks and merges.</summary>
     public IQueryable<Transaction> TransactionsIncludingTrash => Transactions.IgnoreQueryFilters([SoftDeleteFilter]);
@@ -62,6 +64,8 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
             e.Property(c => c.SystemKey).HasMaxLength(30);
         });
 
+        ConfigureImports(model);
+
         model.Entity<Transaction>(e =>
         {
             e.ToTable("Transaction", t =>
@@ -86,10 +90,22 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
             e.HasIndex(t => new { t.UserId, t.TxnDate }, "IX_Txn_User_Date")
                 .IsDescending(false, true)
                 .IncludeProperties(t => new { t.Type, t.Amount, t.AccountId, t.ToAccountId, t.CategoryId, t.IsDeleted });
+            e.HasIndex(t => new { t.UserId, t.ImportBatchId }, "IX_Txn_ImportBatch").HasFilter("[ImportBatchId] IS NOT NULL");
             e.HasIndex(t => new { t.UserId, t.ImportHash }, "UX_Txn_ImportHash")
                 .IsUnique()
                 .HasFilter("[ImportHash] IS NOT NULL AND [IsDeleted] = 0");
         });
+    }
+
+    private static void ConfigureImports(ModelBuilder model)
+    {
+        model.Entity<ImportBatch>(e =>
+        {
+            e.Property(b => b.Source).HasMaxLength(30);
+            e.Property(b => b.FileName).HasMaxLength(260);
+            e.HasIndex(b => new { b.UserId, b.CreatedAtUtc });
+        });
+        model.Entity<ImportPreview>(e => e.Property(p => p.FileName).HasMaxLength(260));
     }
 
     /// <summary>Applied to every <see cref="Entity"/>, so a new table can't be left unfiltered.</summary>

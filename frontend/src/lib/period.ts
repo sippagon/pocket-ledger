@@ -37,6 +37,9 @@ export function parseMonthKey(key: string | null, startDay: number): Period | nu
   return match ? periodOf(Number(match[1]), Number(match[2]), startDay) : null
 }
 
+/** "7 Dec 2026". */
+export const shortDate = (date: string) => fromIsoDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
 export function periodLabel(p: Period): string {
   return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
