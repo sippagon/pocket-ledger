@@ -159,6 +159,9 @@ public sealed class RecurringService(PocketLedgerDbContext db, TransactionServic
         if (!Enum.IsDefined(r.Frequency)) throw RuleException.Invalid("Choose how often it repeats.");
         if (r.Interval is < 1 or > 365) throw RuleException.Invalid("Repeat every 1 to 365 periods.");
         if (r.EndDate < r.StartDate) throw RuleException.Invalid("The end date is before the start date.");
+        // Catching up is for missed days, not years: a mistyped year would quietly create thousands of rows.
+        if (r.StartDate < clock.Today.AddYears(-1) && r.StartDate != rule.StartDate)
+            throw RuleException.Invalid("Start within the last year; add older history as ordinary transactions or by import.");
         await transactions.ApplyDraftAsync(rule, new SaveTransactionRequest(
             r.Type, r.StartDate, r.Time, r.Amount, r.AccountId, r.ToAccountId, r.CategoryId, r.Note, r.Fee), ct);
         rule.Frequency = r.Frequency;

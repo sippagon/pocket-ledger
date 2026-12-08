@@ -388,11 +388,16 @@ function TemplateChips({ onPick }: { onPick: (t: Draft) => void }) {
 function AccountSelect({ id, label, value, accounts, onChange }:
   { id: string; label: string; value: string; accounts: Account[]; onChange: (id: string) => void }) {
   return (
-    <div className="grid gap-1.5">
+    // min-w-0 lets the box shrink in the From/To grid; the box shows only the name, the list adds type and balance.
+    <div className="grid min-w-0 gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="w-full"><SelectValue placeholder={ui.transactionForm.chooseAccount} /></SelectTrigger>
-        <SelectContent>
+        <SelectTrigger id={id} className="w-full min-w-0">
+          <SelectValue placeholder={ui.transactionForm.chooseAccount}>
+            <span className="truncate">{accounts.find((a) => a.id === value)?.name}</span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent position="popper" className="max-h-72">
           {accounts.map((a) => (
             <SelectItem key={a.id} value={a.id}>
               {a.name}

@@ -4,6 +4,7 @@ import {
   type AccountInfo,
 } from '@azure/msal-browser'
 import { clearPersistedCache } from '@/lib/api/cache'
+import { portalSignIn } from './portal'
 
 function requireEnv(key: string): string {
   const value = (import.meta.env[key] as string | undefined)?.trim()
@@ -26,17 +27,14 @@ export const msalInstance = new PublicClientApplication({
 })
 
 /**
- * §3.2 portal single sign-on: the portal links here with `?login_hint=<email>`. With no session yet, bounce to
- * Microsoft without any screen (`prompt: 'none'`); while the Microsoft session is alive it returns at once, signed in,
- * to the same page. When it can't (`login_required`), the redirect comes back to /login, where the normal sign-in
- * button shows. Returns true when it navigated away.
+ * Portal sign-in (lib/auth/portal.ts): bounce to Microsoft without any screen (`prompt: 'none'`). While the Microsoft
+ * session is alive it returns at once, signed in; when it can't (`login_required`) the redirect comes back to /login,
+ * where the normal sign-in button shows. Returns true when it navigated away.
  */
 export async function signInFromPortal(): Promise<boolean> {
-  const url = new URL(window.location.href)
-  const loginHint = url.searchParams.get('login_hint')
-  if (!loginHint || getAccount()) return false
-  url.searchParams.delete('login_hint')
-  await msalInstance.loginRedirect({ scopes: [apiScope], loginHint, prompt: 'none', redirectStartPage: url.toString() })
+  const request = portalSignIn(window.location.href, !!getAccount())
+  if (!request) return false
+  await msalInstance.loginRedirect({ scopes: [apiScope], prompt: 'none', ...request })
   return true
 }
 

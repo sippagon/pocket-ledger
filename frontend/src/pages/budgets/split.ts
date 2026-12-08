@@ -1,4 +1,5 @@
 import Decimal from 'decimal.js'
+import { isMoneyInput } from '@/lib/money'
 
 /** A share typed in the split dialog: 0–100 with up to 2 decimals. */
 export const isPercent = (value: string) => /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100
@@ -8,9 +9,9 @@ export function shareAmount(total: Decimal.Value, percent: string): string {
   return new Decimal(total).times(percent).div(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString()
 }
 
-/** A budget as a share of the total, to one decimal: 7500 of 30000 → "25"; nothing for no total or no budget. */
+/** A budget as a share of the total, to one decimal: 7500 of 30000 → "25"; nothing for no total, no budget or an invalid one. */
 export function percentOf(amount: string | undefined, total: Decimal.Value): string {
-  if (!amount || new Decimal(total).lte(0)) return ''
+  if (!amount || !isMoneyInput(amount) || new Decimal(total).lte(0)) return ''
   return new Decimal(amount).div(total).times(100).toDecimalPlaces(1, Decimal.ROUND_HALF_UP).toString()
 }
 

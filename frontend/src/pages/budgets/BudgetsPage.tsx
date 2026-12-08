@@ -63,7 +63,9 @@ function BudgetTable({ budgets, categories, spent }: {
 
   const entered = Object.entries(amounts).filter(([, v]) => v.trim() !== '')
   const valid = entered.every(([, v]) => isMoneyInput(v) && Number(v) > 0)
-  const changed = entered.length !== budgets.length || entered.some(([k, v]) => !saved[k] || !new Decimal(saved[k]).eq(v))
+  // Invalid input counts as a change (Save stays off through `valid`); Decimal would throw on it.
+  const changed = entered.length !== budgets.length
+    || entered.some(([k, v]) => !saved[k] || !isMoneyInput(v) || !new Decimal(saved[k]).eq(v))
   const set = (key: string, value: string) => setAmounts((a) => ({ ...a, [key]: value.trim() }))
   const [splitting, setSplitting] = useState(false)
   const total = amounts[TOTAL] ?? ''

@@ -14,6 +14,7 @@ describe('budget split', () => {
     expect(percentOf('10000', '30000')).toBe('33.3')
     expect(percentOf(undefined, '30000')).toBe('')
     expect(percentOf('100', '0')).toBe('')
+    expect(percentOf('8000a', '30000')).toBe('') // half-typed input doesn't throw
   })
 
   it('accepts 0–100 with up to 2 decimals and sums only valid shares', () => {

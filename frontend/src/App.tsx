@@ -85,6 +85,12 @@ export default function App() {
   )
 }
 
+async function refreshAfterRestore() {
+  const restored = queryClient.getQueryCache().getAll().some((q) => q.queryKey[0] !== 'me')
+  await queryClient.invalidateQueries({ queryKey: ['me'] })
+  if (restored) await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+}
+
 /** Saves the query cache only once signed in: the account is known before the first render (sign-in is a full
  * redirect), and restoring with no account would throw the saved copy away on the way through /login. */
 function QueryProvider({ children }: { children: ReactNode }) {
@@ -92,9 +98,10 @@ function QueryProvider({ children }: { children: ReactNode }) {
   const options = useMemo(() => accountId && persistOptions(accountId), [accountId])
   if (!options) return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   return (
-    // /me is never stale on its own (lib/api/me.ts); a restored copy is checked again: access, settings, old Trash.
-    <PersistQueryClientProvider client={queryClient} persistOptions={options}
-      onSuccess={() => queryClient.invalidateQueries({ queryKey: ['me'] })}>
+    // /me is never stale on its own (lib/api/me.ts); a restored copy is checked again: access, settings, and the
+    // housekeeping it runs (old Trash out, due recurring transactions in). Restored lists may have loaded before that
+    // finished, so they refetch once it has.
+    <PersistQueryClientProvider client={queryClient} persistOptions={options} onSuccess={refreshAfterRestore}>
       {children}
     </PersistQueryClientProvider>
   )
