@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api/client'
 
 export type DayOfWeek = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday'
@@ -19,5 +19,15 @@ export function useMe(enabled = true) {
     enabled,
     queryFn: () => apiFetch<Me>('/api/me'),
     staleTime: Infinity,
+  })
+}
+
+/** S8: week start and month start day (theme is per browser, see lib/theme). Updates the cached /me in place. */
+export function useUpdateSettings() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Pick<Settings, 'weekStart' | 'monthStartDay'>) =>
+      apiFetch<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: (settings) => client.setQueryData<Me>(['me'], (me) => (me ? { ...me, settings } : me)),
   })
 }

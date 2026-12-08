@@ -17,6 +17,8 @@ builder.Services.AddScoped<UserProvisioning>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<TransactionService>();
+builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<SummaryService>();
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {

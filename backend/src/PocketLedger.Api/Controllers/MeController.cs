@@ -4,8 +4,6 @@ using PocketLedger.Domain;
 
 namespace PocketLedger.Api.Controllers;
 
-public sealed record SettingsDto(string BaseCurrency, DayOfWeek WeekStart, byte MonthStartDay, Theme Theme, string Locale);
-
 public sealed record MeResponse(string ObjectId, string? Name, string? Email, SettingsDto Settings);
 
 [ApiController]
@@ -21,6 +19,6 @@ public sealed class MeController(UserProvisioning provisioning, ICurrentUser cur
             currentUser.UserId,
             User.FindFirst("name")?.Value,
             User.FindFirst("preferred_username")?.Value ?? User.FindFirst("email")?.Value,
-            new SettingsDto(s.BaseCurrency, s.WeekStart, s.MonthStartDay, s.Theme, s.Locale));
+            SettingsDto.From(s));
     }
 }

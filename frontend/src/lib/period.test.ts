@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { periodContaining, periodLabel, periodOf, shiftPeriod } from '@/lib/period'
+import { monthKey, parseMonthKey, periodContaining, periodLabel, periodOf, shiftPeriod } from '@/lib/period'
 
 describe('periodOf', () => {
   it.each([
@@ -30,6 +30,17 @@ describe('shiftPeriod', () => {
   it('crosses year boundaries both ways', () => {
     expect(shiftPeriod(periodOf(2026, 12, 1), 1, 1)).toMatchObject({ year: 2027, month: 1 })
     expect(shiftPeriod(periodOf(2026, 1, 1), -1, 1)).toMatchObject({ year: 2025, month: 12 })
+  })
+})
+
+describe('month keys', () => {
+  it('round-trips a period through ?month=', () => {
+    expect(monthKey(periodOf(2026, 3, 25))).toBe('2026-03')
+    expect(parseMonthKey('2026-03', 25)).toEqual(periodOf(2026, 3, 25))
+  })
+
+  it.each([null, '', '2026-13', '2026-3', 'x'])('rejects %s', (key) => {
+    expect(parseMonthKey(key, 1)).toBeNull()
   })
 })
 

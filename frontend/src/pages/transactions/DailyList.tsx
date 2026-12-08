@@ -15,7 +15,7 @@ import { fromIsoDate } from '@/lib/period'
 import { cn, plural } from '@/lib/utils'
 import type { Day } from './days'
 
-type Lookups = { accounts: Map<string, Account>; categories: Map<string, Category> }
+export type Lookups = { accounts: Map<string, Account>; categories: Map<string, Category> }
 
 export type RowActions = {
   onEdit: (t: Transaction) => void
@@ -65,7 +65,7 @@ export function DailyList({ days, today, actions, ...lookups }: { days: Day[]; t
               </span>
               <span className="w-7 shrink-0" aria-hidden />
             </button>
-            {expanded && day.rows.map((t) => <Row key={t.id} txn={t} actions={actions} {...lookups} />)}
+            {expanded && day.rows.map((t) => <TransactionRow key={t.id} txn={t} actions={actions} {...lookups} />)}
           </section>
         )
       })}
@@ -73,7 +73,8 @@ export function DailyList({ days, today, actions, ...lookups }: { days: Day[]; t
   )
 }
 
-function Row({ txn, actions, accounts, categories }: { txn: Transaction; actions: RowActions } & Lookups) {
+/** One transaction row (§9.4 S2), shared by the Daily list and the Calendar's day panel. */
+export function TransactionRow({ txn, actions, accounts, categories }: { txn: Transaction; actions: RowActions } & Lookups) {
   const account = accounts.get(txn.accountId)?.name ?? '—'
   const category = txn.categoryId ? categories.get(txn.categoryId) : undefined
   const isTransfer = txn.type === 'Transfer'

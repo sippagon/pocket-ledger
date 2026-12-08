@@ -1,5 +1,6 @@
 import { MsalProvider } from '@azure/msal-react'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
@@ -13,7 +14,11 @@ import { AccountsPage } from '@/pages/accounts/AccountsPage'
 import { CategoriesPage } from '@/pages/categories/CategoriesPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { TransactionsPage } from '@/pages/transactions/TransactionsPage'
+
+// Recharts is about a quarter of the bundle and only Stats uses it.
+const StatsPage = lazy(() => import('@/pages/stats/StatsPage').then((m) => ({ default: m.StatsPage })))
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -22,13 +27,16 @@ const queryClient = new QueryClient({
       if (!mutation.meta?.handlesErrors) toast.error(error.message)
     },
     // One save can change several lists (a transaction moves balances and category totals), so every
-    // save, failed ones included, refetches what is on screen. /me only changes through settings (M4).
+    // save, failed ones included, refetches what is on screen. /me is left out: useUpdateSettings writes it
+    // from the PUT response.
     onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' }),
   }),
   defaultOptions: {
     queries: {
       // Retry transient failures (cold start), never auth or validation errors.
       retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 3,
+      // Saves already invalidate (above); this only spares refetches when switching pages or tabs.
+      staleTime: 30_000,
     },
   },
 })
@@ -45,11 +53,11 @@ export default function App() {
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppShell />}>
                     <Route path="/" element={<TransactionsPage />} />
-                    <Route path="/stats" element={<PlaceholderPage title="Stats" milestone="M4" />} />
+                    <Route path="/stats" element={<Suspense><StatsPage /></Suspense>} />
                     <Route path="/accounts" element={<AccountsPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />
                     <Route path="/import" element={<PlaceholderPage title="Import / Export" milestone="M5" />} />
-                    <Route path="/settings" element={<PlaceholderPage title="Settings" milestone="M4" />} />
+                    <Route path="/settings" element={<SettingsPage />} />
                   </Route>
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />

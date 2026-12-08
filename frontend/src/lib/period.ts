@@ -29,6 +29,14 @@ export function shiftPeriod(p: Period, months: number, startDay: number): Period
   return periodOf(Math.floor(index / 12), (index % 12) + 1, startDay)
 }
 
+/** "2026-12": the URL form of a period (?month=). */
+export const monthKey = (p: Period) => `${p.year}-${String(p.month).padStart(2, '0')}`
+
+export function parseMonthKey(key: string | null, startDay: number): Period | null {
+  const match = key?.match(/^(\d{4})-(0[1-9]|1[0-2])$/)
+  return match ? periodOf(Number(match[1]), Number(match[2]), startDay) : null
+}
+
 export function periodLabel(p: Period): string {
   return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }

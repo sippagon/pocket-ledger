@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using PocketLedger.Api.Controllers;
+using PocketLedger.Core;
 using PocketLedger.Domain;
 using PocketLedger.Infrastructure;
 

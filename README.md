@@ -17,7 +17,11 @@ answers allow-listed object IDs. It runs on Azure free tiers: Static Web Apps, A
 - **Daily list** grouped by day with income and expense totals per day. Today is expanded, other days are
   collapsed, and you can **Expand all / Collapse all**.
 - **Month switcher** (‹ December 2026 ›) and **Income · Expense · Net** cards. Net excludes transfers.
-- **Filters:** note search, type and account.
+  Months follow your **month start day** (e.g. the 25th for a salary cycle).
+- **Calendar tab:** the month as a grid from your first day of week, with each day's income and expense;
+  click a day to see its transactions.
+- **Monthly tab:** the year's 12 months with income, expense, net and count; click one to open it.
+- **Filters:** note search, type, account, and category (from Stats).
 - **Row menu:** Edit, Duplicate to today, Delete (to Trash, with **Undo**).
 - **Add / edit panel:** a large amount field and a category grid with search. Accounts show their
   balances. Your last-used account and category are preselected. **Save & add another** keeps type,
@@ -25,6 +29,13 @@ answers allow-listed object IDs. It runs on Azure free tiers: Static Web Apps, A
 - **Instant saves:** new entries appear at once with a syncing dot. A slow, cold database shows a
   "Waking up…" notice.
 - **Shortcuts:** `N` new · `/` search · `←` `→` month · `Ctrl+Enter` save.
+
+### Stats
+
+- **The year:** income and expense for each month as two lines; click a month to open it.
+- **The month by category** (Expense or Income): a labeled donut, or ranked bars, beside a scrolling table
+  with share bars, amounts and counts.
+- Click a slice, bar or row to see that category's transactions for the month.
 
 ### Accounts
 
@@ -39,6 +50,10 @@ answers allow-listed object IDs. It runs on Azure free tiers: Static Web Apps, A
 - Add and rename, pick an icon and color, and **drag to reorder** (the order feeds the add panel's grid).
 - **Merge** one category into another, **archive**, or delete while unused. The two system categories
   (*Fees & Charges* and *Balance Adjustment*) can't be archived or deleted.
+
+### Settings
+
+- First day of week, month start day (1–28, with an example period), theme, and your account details.
 
 Light, dark and system themes. The sidebar collapses to icons.
 
@@ -123,10 +138,9 @@ resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](
 ## Status
 
 **Done:** M0 sign-in and allow-list · M1 database, app shell, theme, CI and infra · M2 accounts and
-categories · M3 transactions, balances and the daily view.
+categories · M3 transactions, balances and the daily view · M4 calendar, monthly, stats and settings.
 
 **Open:**
-- **M4:** Calendar and Monthly tabs, Stats (category donut with drill-down), Settings.
 - **M5:** Money Manager `.xlsx` import (merge, replace a date range, replace all, undo) and CSV/XLSX export.
 - **Later (v1.1):** budgets, recurring transactions, phone layout, and single sign-on from a Worklog /
   Pocket Ledger portal. See spec §3.2.

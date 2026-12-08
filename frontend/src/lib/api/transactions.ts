@@ -32,9 +32,10 @@ export type SaveResult = { transaction: Transaction; warnings: string[] }
 const key = ['transactions'] as const
 
 /** One period's transactions, newest first. Saves refetch it via the MutationCache (App.tsx). */
-export function useTransactions(from: string, to: string) {
+export function useTransactions(from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: [...key, from, to],
+    enabled,
     queryFn: () => apiFetch<Transaction[]>(`/api/transactions?from=${from}&to=${to}&pageSize=1000`),
   })
 }

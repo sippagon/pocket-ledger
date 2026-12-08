@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { PlusIcon, SearchIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { MonthStepper } from '@/components/MonthStepper'
 import { PageHeader } from '@/components/layout/AppShell'
 import { SummaryCard } from '@/components/SummaryCard'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -14,20 +15,31 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAccounts } from '@/lib/api/accounts'
 import { useCategories } from '@/lib/api/categories'
 import { useMe } from '@/lib/api/me'
+import { useMonthlySummary } from '@/lib/api/summary'
 import {
   useDeleteTransaction, useRestoreTransaction, useTransactions, type Transaction, type TransactionType,
 } from '@/lib/api/transactions'
-import { formatMoney } from '@/lib/money'
-import { ledgerNow, periodContaining, periodLabel, shiftPeriod } from '@/lib/period'
+import { formatMoney, sumMoney } from '@/lib/money'
+import { ledgerNow, periodLabel, periodOf } from '@/lib/period'
+import { usePeriod } from '@/lib/usePeriod'
+import { useShortcuts } from '@/lib/useShortcuts'
 import { plural } from '@/lib/utils'
+import { CalendarView } from './CalendarView'
 import { DailyList, type RowActions } from './DailyList'
 import { groupByDay, totals } from './days'
+import { MonthlyView } from './MonthlyView'
 import { TransactionSheet, type SheetRequest } from './TransactionSheet'
 
+type Tab = 'daily' | 'calendar' | 'monthly'
+
 export function TransactionsPage() {
-  const startDay = useMe().data?.settings.monthStartDay ?? 1
+  const weekStart = useMe().data?.settings.weekStart ?? 'Monday'
   const today = ledgerNow().date
-  const [period, setPeriod] = useState(() => periodContaining(today, startDay))
+  // ?category= comes from a Stats drill-down (§9.4 S4); ?month= is shared with Stats through usePeriod.
+  const { period, startDay, params, setParam, goTo, shift: shiftMonths } = usePeriod()
+  const categoryId = params.get('category')
+  const [tab, setTab] = useState<Tab>('daily')
+  const yearly = tab === 'monthly'
   const [search, setSearch] = useState('')
   const [type, setType] = useState<TransactionType | 'all'>('all')
   const [accountId, setAccountId] = useState('all')
@@ -37,7 +49,8 @@ export function TransactionsPage() {
   const restore = useRestoreTransaction()
   const searchBox = useRef<HTMLInputElement>(null)
 
-  const { data: transactions, isPending } = useTransactions(period.from, period.to)
+  const { data: transactions, isPending } = useTransactions(period.from, period.to, !yearly)
+  const { data: months } = useMonthlySummary(period.year, yearly)
   const accounts = useAccounts().data ?? []
   const categories = useCategories().data ?? []
   const accountById = new Map(accounts.map((a) => [a.id, a]))
@@ -47,12 +60,18 @@ export function TransactionsPage() {
   const query = search.trim().toLowerCase()
   const rows = (transactions ?? []).filter((t) =>
     (type === 'all' || t.type === type)
+    && (!categoryId || t.categoryId === categoryId)
     && (accountId === 'all' || t.accountId === accountId || t.toAccountId === accountId)
     && (!query || (t.note ?? '').toLowerCase().includes(query)))
   const sum = totals(rows)
-  const net = sum.income.minus(sum.expense)
+  // The Monthly tab shows the year: cards total its 12 periods and the stepper moves by year.
+  const income = yearly ? sumMoney((months ?? []).map((m) => m.income)) : sum.income
+  const expense = yearly ? sumMoney((months ?? []).map((m) => m.expense)) : sum.expense
+  const net = income.minus(expense)
+  const hint = (count: number) => (yearly ? `Year ${period.year}` : plural(count, 'transaction'))
+  const category = categoryId ? categoryById.get(categoryId) : undefined
 
-  const shift = (months: number) => setPeriod((p) => shiftPeriod(p, months, startDay))
+  const shift = (direction: number) => shiftMonths(direction * (yearly ? 12 : 1))
   const actions: RowActions = {
     onEdit: (t) => setSheet({ transaction: t }),
     onDuplicate: (t) => {
@@ -66,45 +85,39 @@ export function TransactionsPage() {
     onSuccess: () => toast.success('Moved to Trash', { action: { label: 'Undo', onClick: () => restore.mutate(t.id) } }),
   })
 
-  // §9.4 keyboard: N new · / search · ←/→ previous/next month. Ignored while typing or with a dialog open.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement
-      if (e.ctrlKey || e.metaKey || e.altKey || target.closest('input, textarea, select, [contenteditable]')) return
-      if (document.querySelector('[role=dialog], [role=alertdialog], [role=menu]')) return
-      const actions: Record<string, () => void> = {
-        n: () => setSheet({}),
-        '/': () => searchBox.current?.focus(),
-        ArrowLeft: () => setPeriod((p) => shiftPeriod(p, -1, startDay)),
-        ArrowRight: () => setPeriod((p) => shiftPeriod(p, 1, startDay)),
-      }
-      const action = actions[e.key]
-      if (action) {
-        e.preventDefault()
-        action()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [startDay])
+  useShortcuts({
+    n: () => setSheet({}),
+    '/': () => searchBox.current?.focus(),
+    ArrowLeft: () => shift(-1),
+    ArrowRight: () => shift(1),
+  })
 
   return (
     <>
       <PageHeader title="Transactions">
-        <MonthStepper label={periodLabel(period)} onPrevious={() => shift(-1)} onNext={() => shift(1)} />
+        <MonthStepper label={yearly ? String(period.year) : periodLabel(period)} unit={yearly ? 'year' : 'month'}
+          onPrevious={() => shift(-1)} onNext={() => shift(1)} />
         <Button onClick={() => setSheet({})} aria-keyshortcuts="N"><PlusIcon /> Add transaction</Button>
       </PageHeader>
 
       <main className="flex w-full flex-col gap-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value="daily">
+          <Tabs value={tab} onValueChange={(t) => setTab(t as Tab)}>
             <TabsList>
               <TabsTrigger value="daily">Daily</TabsTrigger>
-              <TabsTrigger value="calendar" disabled title="Coming in M4">Calendar</TabsTrigger>
-              <TabsTrigger value="monthly" disabled title="Coming in M4">Monthly</TabsTrigger>
+              <TabsTrigger value="calendar">Calendar</TabsTrigger>
+              <TabsTrigger value="monthly">Monthly</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="flex flex-wrap gap-2">
+          {!yearly && <div className="flex flex-wrap items-center gap-2">
+            {category && (
+              <Badge variant="secondary" className="h-9 gap-1.5 rounded-lg pr-1 text-sm font-normal">
+                Category: {category.name}
+                <Button variant="ghost" size="icon" className="size-6" aria-label="Clear the category filter" onClick={() => setParam('category', null)}>
+                  <XIcon />
+                </Button>
+              </Badge>
+            )}
             <div className="relative w-[220px]">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input ref={searchBox} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search notes…"
@@ -128,18 +141,24 @@ export function TransactionsPage() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </div>}
         </div>
 
         <div className="grid grid-cols-3 gap-4">
-          <SummaryCard label="Income" value={formatMoney(sum.income)} hint={plural(sum.incomeCount, 'transaction')} className="text-income" />
-          <SummaryCard label="Expense" value={formatMoney(sum.expense)} hint={plural(sum.expenseCount, 'transaction')} className="text-expense" />
+          <SummaryCard label="Income" value={formatMoney(income)} hint={hint(sum.incomeCount)} className="text-income" />
+          <SummaryCard label="Expense" value={formatMoney(expense)} hint={hint(sum.expenseCount)} className="text-expense" />
           <SummaryCard label="Net" value={formatMoney(net, { signed: true })} hint="Income − expense · transfers excluded"
             className={net.isNegative() ? 'text-negative' : 'text-positive'} />
         </div>
 
-        {isPending ? (
+        {(yearly ? !months : isPending) ? (
           <Skeleton className="h-64 w-full rounded-xl" />
+        ) : yearly ? (
+          <MonthlyView months={months!} today={today} showDates={startDay !== 1}
+            onOpen={(month) => { goTo(periodOf(period.year, month, startDay)); setTab('daily') }} />
+        ) : tab === 'calendar' ? (
+          <CalendarView key={period.from} period={period} rows={rows} today={today} weekStart={weekStart}
+            actions={actions} accounts={accountById} categories={categoryById} />
         ) : rows.length === 0 ? (
           <Card className="items-center gap-3 py-12 text-center">
             <p className="text-sm text-muted-foreground">

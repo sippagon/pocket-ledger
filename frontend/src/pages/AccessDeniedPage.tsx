@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { LogOutIcon, ShieldXIcon } from 'lucide-react'
 import { AuthLayout } from '@/components/auth/AuthLayout'
+import { CopyButton } from '@/components/CopyButton'
 import { UserIdentity } from '@/components/UserIdentity'
 import { Button } from '@/components/ui/button'
 import { getAccount, signIn, signOut } from '@/lib/auth/msal'
@@ -9,12 +9,6 @@ export function AccessDeniedPage() {
   const account = getAccount()
   // For personal accounts localAccountId is the object ID the API checks.
   const oid = (account?.idTokenClaims?.oid as string | undefined) ?? account?.localAccountId ?? ''
-  const [copied, setCopied] = useState(false)
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(oid)
-    setCopied(true)
-  }
 
   return (
     <AuthLayout wide footer="Ask the owner to add your object ID, or sign in with an allowed account.">
@@ -38,7 +32,7 @@ export function AccessDeniedPage() {
         </span>
         <div className="flex items-center gap-2 rounded-md border bg-card py-1.5 pr-1.5 pl-2.5">
           <code className="flex-1 truncate font-mono text-xs text-muted-foreground">{oid}</code>
-          <Button size="sm" variant="outline" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+          <CopyButton value={oid} />
         </div>
       </div>
 
