@@ -85,6 +85,9 @@ public sealed class AccountService(PocketLedgerDbContext db, LedgerClock clock)
         var count = await db.TransactionsIncludingTrash.CountAsync(t => t.AccountId == id || t.ToAccountId == id, ct);
         if (count > 0)
             throw RuleException.Conflict($"In use by {count} transaction{(count == 1 ? "" : "s")} (including Trash). Archive it instead.");
+        if (await db.Templates.AnyAsync(t => t.AccountId == id || t.ToAccountId == id, ct)
+            || await db.RecurringRules.AnyAsync(r => r.AccountId == id || r.ToAccountId == id, ct))
+            throw RuleException.Conflict("Used by a template or recurring transaction. Remove those first.");
         db.Accounts.Remove(account);
         await db.SaveChangesAsync(ct);
     }

@@ -87,6 +87,11 @@ regenerating it, which would drop local data.
 - **Transactions** are created with a client-generated `Id` (a retried POST returns the stored row) and
   updated or deleted with `If-Match: "<version>"` (missing → 428, stale → 412). Delete moves to Trash; a transfer's fee
   is a linked expense that is saved, trashed and restored with it.
+- **Templates and recurring rules** share `TransactionDraft` and are checked with the transaction rules
+  (`TransactionService.ApplyDraftAsync`); never duplicate those checks. Recurring occurrences are made by
+  `RecurringService.GenerateDueAsync` on `GET /api/me` and after a rule is saved, through
+  `TransactionService.InsertAsync` with `OccurrenceId(rule, date)`, so a repeat run is harmless. Deleting master
+  data checks templates and rules too; merge and reset handle all three new tables.
 - **Dates** are ledger-local (Asia/Bangkok): `LedgerClock` on the server, `ledgerNow()` in `lib/period.ts`.
   Month periods follow `MonthStartDay` in both `Period.cs` and `lib/period.ts`; keep them in step.
 - **Mirrored code.** These pairs must change together, each covered by tests on its side:

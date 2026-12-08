@@ -124,6 +124,10 @@ public sealed class CategoryService(PocketLedgerDbContext db, LedgerClock clock)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(t => t.CategoryId, target.Id)
                     .SetProperty(t => t.UpdatedAtUtc, DateTime.UtcNow), ct);
+            // Templates and recurring rules follow; the target keeps its own budget.
+            await db.Templates.Where(t => t.CategoryId == source.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, target.Id), ct);
+            await db.RecurringRules.Where(r => r.CategoryId == source.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.CategoryId, target.Id), ct);
+            await db.Budgets.Where(b => b.CategoryId == source.Id).ExecuteDeleteAsync(ct);
             source.IsArchived = true;
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
@@ -138,6 +142,8 @@ public sealed class CategoryService(PocketLedgerDbContext db, LedgerClock clock)
         var count = await CountAllAsync(id, ct);
         if (count > 0)
             throw RuleException.Conflict($"In use by {count} transaction{(count == 1 ? "" : "s")} (including Trash). Archive or merge instead.");
+        if (await db.Templates.AnyAsync(t => t.CategoryId == id, ct) || await db.RecurringRules.AnyAsync(r => r.CategoryId == id, ct))
+            throw RuleException.Conflict("Used by a template or recurring transaction. Remove those first.");
         db.Categories.Remove(category);
         await db.SaveChangesAsync(ct);
     }

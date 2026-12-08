@@ -31,7 +31,22 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
 - **Instant start:** the last data you saw is saved in the browser, so the app draws at once while the
   free server wakes, then refreshes. Signing out clears it.
 - **Trash** keeps deleted transactions for 30 days, then empties itself.
+- **Templates:** save an entry as a template ("Coffee ฿65 · Food · KBank"); its chip prefills the add panel.
 - **Shortcuts:** `N` new · `/` search · `←` `→` month · `Ctrl+Enter` save.
+
+### Recurring
+
+- Set **Repeat** in the add panel (daily, weekly, monthly or yearly, every N, optional end date) for rent,
+  subscriptions or salary. Each date it falls on becomes an ordinary transaction, up to today, when you open
+  the app, catching up any missed days. Monthly rules on the 31st use the last day of shorter months.
+- The **Recurring** page lists rules with their next date. Edits apply from the next date; deleting a rule
+  keeps what it made. A rule pauses while its account or category is archived.
+
+### Budgets
+
+- One **monthly budget** per expense category plus an **All spending** total, the same every month.
+- Bars for the selected month: amber from 80%, red when over, with the amount left or over.
+- **Split total…** shares the total out by percentage (rounded to whole baht).
 
 ### Stats
 
@@ -46,6 +61,7 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
 - **Assets, Liabilities and Net worth** at the top, with a total for each account type.
 - **Credit cards** show amount owed, credit used and available credit, or a credit balance after a refund.
 - Archive (with a warning if money is left), unarchive, or delete while unused.
+- **Reconcile:** enter the real balance (or amount owed); the difference is posted as a *Balance Adjustment*.
 
 ### Categories
 
@@ -152,11 +168,11 @@ resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](
 **Done:** M0 sign-in and allow-list · M1 database, app shell, theme, CI and infra · M2 accounts and
 categories · M3 transactions, balances and the daily view · M4 calendar, monthly, stats and settings ·
 M5 Money Manager import and CSV/XLSX export · phase 1 finish: Trash purge, saved cache for instant start,
-UI text in one resource file. The phase 1 MVP (spec §3.1) is complete.
+UI text in one resource file. The phase 1 MVP (spec §3.1) is complete · v1.1 M6 templates and reconcile ·
+M7 recurring transactions · M8 budgets.
 
-**Open:**
-- **Later (v1.1):** budgets, recurring transactions, phone layout, and single sign-on from a Worklog /
-  Pocket Ledger portal. See spec §3.2.
+**Next (v1.1, spec §15):** M9 phone layout and PWA · M10 amount/date filters, category trends, credit-card
+cycles · portal single sign-on once the portal exists.
 
 Milestone scope is in spec §15.
 

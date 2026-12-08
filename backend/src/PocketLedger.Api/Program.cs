@@ -21,6 +21,9 @@ builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<SummaryService>();
 builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<PocketLedger.Core.Import.ImportService>();
+builder.Services.AddScoped<TemplateService>();
+builder.Services.AddScoped<RecurringService>();
+builder.Services.AddScoped<BudgetService>();
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {

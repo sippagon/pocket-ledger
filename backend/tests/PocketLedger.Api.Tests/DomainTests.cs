@@ -40,4 +40,28 @@ public sealed class DomainTests
     [InlineData("Freelance /\tSide income", "FREELANCE / SIDE INCOME")]
     public void Names_normalize_case_and_whitespace(string name, string expected) =>
         Assert.Equal(expected, Names.Normalize(name));
+
+    [Theory]
+    // Monthly on the 31st: short months clamp to their last day, then return to the 31st.
+    [InlineData("2027-01-31", RepeatFrequency.Monthly, 1, "2027-02-01", "2027-02-28")]
+    [InlineData("2027-01-31", RepeatFrequency.Monthly, 1, "2027-03-01", "2027-03-31")]
+    [InlineData("2027-01-31", RepeatFrequency.Monthly, 2, "2027-02-01", "2027-03-31")]
+    [InlineData("2026-12-08", RepeatFrequency.Weekly, 2, "2026-12-09", "2026-12-22")]
+    [InlineData("2026-12-08", RepeatFrequency.Daily, 3, "2026-12-08", "2026-12-08")]
+    [InlineData("2026-12-08", RepeatFrequency.Daily, 3, "2027-01-01", "2027-01-01")]
+    [InlineData("2028-02-29", RepeatFrequency.Yearly, 1, "2028-03-01", "2029-02-28")]
+    [InlineData("2026-12-08", RepeatFrequency.Monthly, 1, "2020-01-01", "2026-12-08")] // before the start
+    public void Recurrence_finds_the_first_occurrence_on_or_after_a_date(string start, RepeatFrequency frequency, int interval, string date, string expected) =>
+        Assert.Equal(DateOnly.Parse(expected), Recurrence.FirstOnOrAfter(DateOnly.Parse(start), frequency, interval, DateOnly.Parse(date)));
+
+    [Fact]
+    public void A_rule_ends_after_its_end_date()
+    {
+        var rule = new RecurringRule
+        {
+            Frequency = RepeatFrequency.Monthly, StartDate = new(2027, 1, 25), EndDate = new(2027, 3, 1), LastDate = new(2027, 2, 25),
+        };
+        rule.Schedule();
+        Assert.Null(rule.NextDate);
+    }
 }

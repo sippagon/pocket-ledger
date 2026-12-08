@@ -3,9 +3,11 @@ using PocketLedger.Core;
 
 namespace PocketLedger.Api.Controllers;
 
+public sealed record ReconcileRequest(decimal Balance);
+
 [ApiController]
 [Route("api/accounts")]
-public sealed class AccountsController(AccountService accounts) : ControllerBase
+public sealed class AccountsController(AccountService accounts, TransactionService transactions) : ControllerBase
 {
     [HttpGet]
     public Task<IReadOnlyList<AccountDto>> List(bool includeArchived, DateOnly? asOf, CancellationToken ct) =>
@@ -36,6 +38,11 @@ public sealed class AccountsController(AccountService accounts) : ControllerBase
         await accounts.UnarchiveAsync(id, ct);
         return NoContent();
     }
+
+    /// <summary>Posts a Balance Adjustment so the balance as of today equals <c>balance</c> (§3.2 reconcile).</summary>
+    [HttpPost("{id:guid}/reconcile")]
+    public Task<SaveTransactionResult> Reconcile(Guid id, ReconcileRequest request, CancellationToken ct) =>
+        transactions.ReconcileAsync(id, request.Balance, ct);
 
     /// <summary>409 when any transaction uses the account (Trash included): archive it instead.</summary>
     [HttpDelete("{id:guid}")]

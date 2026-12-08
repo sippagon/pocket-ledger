@@ -41,97 +41,103 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={ui.settings.title} />
-      <main className="flex w-full max-w-2xl flex-col gap-5 p-6">
-        <Card>
-          <form onSubmit={save} className="flex flex-col gap-6">
+      <main className="grid w-full max-w-6xl items-start gap-5 p-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <Card>
+            <form onSubmit={save} className="flex flex-col gap-6">
+              <CardHeader>
+                <CardTitle>{ui.settings.ledger}</CardTitle>
+                <CardDescription>{ui.settings.ledgerHint}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5">
+                <div className="grid gap-2">
+                  <Label htmlFor="settings-currency">{ui.settings.currency}</Label>
+                  <Input id="settings-currency" value={me?.settings.baseCurrency ?? 'THB'} readOnly disabled className="w-40" />
+                  <p className="text-xs text-muted-foreground">{ui.settings.currencyHint}</p>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="settings-week">{ui.settings.weekStart}</Label>
+                  <Select value={weekStart} onValueChange={(v) => setWeekStart(v as DayOfWeek)}>
+                    <SelectTrigger id="settings-week" className="w-40"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Monday">{ui.settings.days.Monday}</SelectItem>
+                      <SelectItem value="Sunday">{ui.settings.days.Sunday}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="settings-start-day">{ui.settings.monthStart}</Label>
+                  <Select value={String(startDay)} onValueChange={(v) => setStartDay(Number(v))}>
+                    <SelectTrigger id="settings-start-day" className="w-40"><SelectValue /></SelectTrigger>
+                    <SelectContent position="popper" className="max-h-72">
+                      {DAYS.map((d) => <SelectItem key={d} value={String(d)}>{d === 1 ? ui.settings.calendarMonth : d}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
+                    {ui.settings.todayIn(periodLabel(example), shortDate(example.from), shortDate(example.to))}
+                  </p>
+                </div>
+              </CardContent>
+              <CardFooter className="justify-end">
+                <Button type="submit" disabled={!changed || update.isPending}>{ui.common.save}</Button>
+              </CardFooter>
+            </form>
+          </Card>
+
+          <Card>
             <CardHeader>
-              <CardTitle>{ui.settings.ledger}</CardTitle>
-              <CardDescription>{ui.settings.ledgerHint}</CardDescription>
+              <CardTitle>{ui.settings.appearance}</CardTitle>
+              <CardDescription>{ui.settings.inThisBrowser}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-5">
               <div className="grid gap-2">
-                <Label htmlFor="settings-currency">{ui.settings.currency}</Label>
-                <Input id="settings-currency" value={me?.settings.baseCurrency ?? 'THB'} readOnly disabled className="w-40" />
-                <p className="text-xs text-muted-foreground">{ui.settings.currencyHint}</p>
+                <Label id="settings-theme">{ui.theme.label}</Label>
+                <ToggleGroup type="single" value={theme} onValueChange={(t) => t && setTheme(t as ThemeChoice)} aria-labelledby="settings-theme"
+                  spacing={1} className="grid w-72 grid-cols-3 rounded-lg bg-muted p-[3px]">
+                  {(['light', 'dark', 'system'] as const).map((t) => (
+                    <ToggleGroupItem key={t} value={t} className="h-8 rounded-md capitalize data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:shadow-sm">
+                      {ui.theme.choices[t]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="settings-week">{ui.settings.weekStart}</Label>
-                <Select value={weekStart} onValueChange={(v) => setWeekStart(v as DayOfWeek)}>
-                  <SelectTrigger id="settings-week" className="w-40"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Monday">{ui.settings.days.Monday}</SelectItem>
-                    <SelectItem value="Sunday">{ui.settings.days.Sunday}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="settings-start-day">{ui.settings.monthStart}</Label>
-                <Select value={String(startDay)} onValueChange={(v) => setStartDay(Number(v))}>
-                  <SelectTrigger id="settings-start-day" className="w-40"><SelectValue /></SelectTrigger>
-                  <SelectContent position="popper" className="max-h-72">
-                    {DAYS.map((d) => <SelectItem key={d} value={String(d)}>{d === 1 ? ui.settings.calendarMonth : d}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground" aria-live="polite">
-                  {ui.settings.todayIn(periodLabel(example), shortDate(example.from), shortDate(example.to))}
-                </p>
+              <div className="grid gap-1">
+                <span className="text-sm font-medium">{ui.settings.numberFormat}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {formatMoney('1234567.89')} · {formatMoney('-1250', { signed: true })} · {formatMoney('45000', { signed: true })}
+                </span>
               </div>
             </CardContent>
-            <CardFooter className="justify-end">
-              <Button type="submit" disabled={!changed || update.isPending}>{ui.common.save}</Button>
-            </CardFooter>
-          </form>
-        </Card>
+          </Card>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{ui.settings.appearance}</CardTitle>
-            <CardDescription>{ui.settings.inThisBrowser}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-5">
-            <div className="grid gap-2">
-              <Label id="settings-theme">{ui.theme.label}</Label>
-              <ToggleGroup type="single" value={theme} onValueChange={(t) => t && setTheme(t as ThemeChoice)} aria-labelledby="settings-theme"
-                spacing={1} className="grid w-72 grid-cols-3 rounded-lg bg-muted p-[3px]">
-                {(['light', 'dark', 'system'] as const).map((t) => (
-                  <ToggleGroupItem key={t} value={t} className="h-8 rounded-md capitalize data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:shadow-sm">
-                    {ui.theme.choices[t]}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-            <div className="grid gap-1">
-              <span className="text-sm font-medium">{ui.settings.numberFormat}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {formatMoney('1234567.89')} · {formatMoney('-1250', { signed: true })} · {formatMoney('45000', { signed: true })}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Account and the danger zone on the right; ledger and appearance on the left. */}
+        <div className="flex flex-col gap-5">
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{ui.settings.account}</CardTitle>
-            <CardDescription>{ui.settings.accountHint}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <UserIdentity name={me?.name} email={me?.email} />
-            <div className="grid gap-1.5">
-              <span className="text-sm font-medium">{ui.settings.objectId}</span>
-              <div className="flex items-center gap-2">
-                <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs">{me?.objectId}</code>
-                <CopyButton value={me?.objectId ?? ''} />
+          <Card>
+            <CardHeader>
+              <CardTitle>{ui.settings.account}</CardTitle>
+              <CardDescription>{ui.settings.accountHint}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <UserIdentity name={me?.name} email={me?.email} />
+              <div className="grid gap-1.5">
+                <span className="text-sm font-medium">{ui.settings.objectId}</span>
+                <div className="flex items-center gap-2">
+                  <code className="rounded-md bg-muted px-2 py-1 font-mono text-xs">{me?.objectId}</code>
+                  <CopyButton value={me?.objectId ?? ''} />
+                </div>
               </div>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button variant="outline" onClick={() => void signOut()}><LogOutIcon /> {ui.common.signOut}</Button>
-          </CardFooter>
-        </Card>
+            </CardContent>
+            <CardFooter>
+              <Button variant="outline" onClick={() => void signOut()}><LogOutIcon /> {ui.common.signOut}</Button>
+            </CardFooter>
+          </Card>
 
-        <ResetCard />
+          <ResetCard />
+        </div>
       </main>
     </>
   )

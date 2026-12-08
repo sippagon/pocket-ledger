@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Decimal from 'decimal.js'
 import { ArrowLeftRightIcon, ChevronRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, MoreHorizontalIcon } from 'lucide-react'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { Badge } from '@/components/ui/badge'
@@ -10,7 +9,7 @@ import {
 import type { Account } from '@/lib/api/accounts'
 import type { Category } from '@/lib/api/categories'
 import type { Transaction } from '@/lib/api/transactions'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, signedAmount } from '@/lib/money'
 import { fromIsoDate } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import type { Day } from './days'
@@ -74,6 +73,15 @@ export function DailyList({ days, today, actions, ...lookups }: { days: Day[]; t
   )
 }
 
+/** Stands in for a category icon on transfers. */
+export function TransferIcon() {
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+      <ArrowLeftRightIcon className="size-4" aria-hidden />
+    </span>
+  )
+}
+
 /** One transaction row (§9.4 S2), shared by the Daily list and the Calendar's day panel. */
 export function TransactionRow({ txn, actions, accounts, categories }: { txn: Transaction; actions: RowActions } & Lookups) {
   const account = accounts.get(txn.accountId)?.name ?? '—'
@@ -81,11 +89,7 @@ export function TransactionRow({ txn, actions, accounts, categories }: { txn: Tr
   const isTransfer = txn.type === 'Transfer'
   const title = isTransfer ? `${account} → ${accounts.get(txn.toAccountId ?? '')?.name ?? '—'}` : category?.name ?? '—'
   const note = isTransfer ? [ui.common.types.Transfer, txn.note].filter(Boolean).join(' · ') : txn.note
-  // Amounts carry a sign as well as a color (§4 accessibility); transfers are unsigned and muted.
-  const amount = new Decimal(txn.amount)
-  const [shown, tone] = txn.type === 'Income'
-    ? [formatMoney(amount, { signed: true }), 'text-income']
-    : txn.type === 'Expense' ? [formatMoney(amount.neg()), 'text-expense'] : [formatMoney(amount), 'text-muted-foreground']
+  const [shown, tone] = signedAmount(txn.type, txn.amount)
 
   // Clicking the row edits too; the ⋯ menu holds Edit, Duplicate and Delete. Pending rows have no version yet.
   return (
@@ -94,7 +98,7 @@ export function TransactionRow({ txn, actions, accounts, categories }: { txn: Tr
       aria-label={ui.transactions.row(title, shown, !!txn.pending)}
       className="grid w-full grid-cols-[36px_minmax(0,1.4fr)_minmax(0,1fr)_64px_140px] items-center gap-3 py-2.5 pl-4 text-left disabled:cursor-default">
       {isTransfer || !category
-        ? <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground"><ArrowLeftRightIcon className="size-4" aria-hidden /></span>
+        ? <TransferIcon />
         : <CategoryIcon icon={category.icon} color={category.color} className="size-8" />}
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium">{title}</span>
