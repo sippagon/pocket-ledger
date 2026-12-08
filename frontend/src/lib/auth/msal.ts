@@ -4,6 +4,7 @@ import {
   type AccountInfo,
 } from '@azure/msal-browser'
 import { clearPersistedCache } from '@/lib/api/cache'
+import { portalSignIn } from './portal'
 
 function requireEnv(key: string): string {
   const value = (import.meta.env[key] as string | undefined)?.trim()
@@ -24,6 +25,18 @@ export const msalInstance = new PublicClientApplication({
   // Session storage: tokens are dropped when the tab closes, never shared across tabs.
   cache: { cacheLocation: 'sessionStorage' },
 })
+
+/**
+ * Portal sign-in (lib/auth/portal.ts): bounce to Microsoft without any screen (`prompt: 'none'`). While the Microsoft
+ * session is alive it returns at once, signed in; when it can't (`login_required`) the redirect comes back to /login,
+ * where the normal sign-in button shows. Returns true when it navigated away.
+ */
+export async function signInFromPortal(): Promise<boolean> {
+  const request = portalSignIn(window.location.href, !!getAccount())
+  if (!request) return false
+  await msalInstance.loginRedirect({ scopes: [apiScope], prompt: 'none', ...request })
+  return true
+}
 
 /** Always shows Microsoft's account picker, so signing in is a deliberate account choice. */
 export function signIn() {

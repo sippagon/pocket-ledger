@@ -131,6 +131,8 @@ public sealed class PlanningTests(TestApp app) : IClassFixture<TestApp>
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/recurring", Rule(Expense, bank, food, Today, interval: 0))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/recurring", Rule(Expense, bank, food, Today, end: Today.AddDays(-1)))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/recurring", Rule(Income, bank, food, Today))).StatusCode); // expense category
+        // A mistyped year must not backfill years of transactions.
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/recurring", Rule(Expense, bank, food, Today.AddYears(-10), RepeatFrequency.Daily))).StatusCode);
     }
 
     // ---- Budgets
@@ -168,8 +170,9 @@ public sealed class PlanningTests(TestApp app) : IClassFixture<TestApp>
 
         var accounts = await _client.GetFromJsonAsync<List<AccountDto>>("/api/accounts?includeArchived=true", app.Json);
         Assert.Equal(900m, accounts!.Single(a => a.Id == bank).Balance);
-        Assert.Equal(HttpStatusCode.BadRequest,
-            (await _client.PostAsJsonAsync($"/api/accounts/{bank}/reconcile", new ReconcileRequest(900m), app.Json)).StatusCode);
+        foreach (var balance in new[] { 900m, 1.005m, 1e15m }) // already matches · 3 decimals · beyond the column
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await _client.PostAsJsonAsync($"/api/accounts/{bank}/reconcile", new ReconcileRequest(balance), app.Json)).StatusCode);
     }
 
     // ---- helpers

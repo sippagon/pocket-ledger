@@ -92,6 +92,8 @@ regenerating it, which would drop local data.
   `RecurringService.GenerateDueAsync` on `GET /api/me` and after a rule is saved, through
   `TransactionService.InsertAsync` with `OccurrenceId(rule, date)`, so a repeat run is harmless. Deleting master
   data checks templates and rules too; merge and reset handle all three new tables.
+- **Stats charts** share `pages/stats/chart.ts` (`TOP_CATEGORIES`, `moneyTick`, `monthName`); a new chart uses
+  it rather than its own formatter or Other rule.
 - **Dates** are ledger-local (Asia/Bangkok): `LedgerClock` on the server, `ledgerNow()` in `lib/period.ts`.
   Month periods follow `MonthStartDay` in both `Period.cs` and `lib/period.ts`; keep them in step.
 - **Mirrored code.** These pairs must change together, each covered by tests on its side:

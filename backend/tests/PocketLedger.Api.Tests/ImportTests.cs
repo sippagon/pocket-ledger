@@ -127,6 +127,22 @@ public sealed class ImportTests(TestApp app) : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task Undo_keeps_created_accounts_and_categories_a_template_or_rule_still_uses()
+    {
+        var plan = await Commit(await Preview(Book(Row(At(6, 10), "U Bank", "U Food", "Exp.", 10m))));
+        var accounts = await Accounts();
+        var bank = accounts.Single(a => a.Name == "U Bank").Id;
+        var food = (await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories?includeArchived=true", app.Json))!.Single(c => c.Name == "U Food").Id;
+        (await _client.PostAsJsonAsync("/api/templates", new SaveTemplateRequest("Lunch", TransactionType.Expense, 80m, bank, CategoryId: food), app.Json))
+            .EnsureSuccessStatusCode();
+
+        (await _client.PostAsync($"/api/import/batches/{plan.BatchId}/undo", null)).EnsureSuccessStatusCode();
+
+        Assert.Empty(await Transactions("U Bank"));
+        Assert.Contains(await Accounts(), a => a.Id == bank); // the template still points at them
+    }
+
+    [Fact]
     public async Task I7_a_non_thb_row_is_flagged_and_skipped()
     {
         var preview = await Preview(Book(Row(At(7, 1), "I7 Bank", "I7 Food", "Exp.", 10m), Row(At(7, 2), "I7 Bank", "I7 Food", "Exp.", 3m, currency: "USD")));

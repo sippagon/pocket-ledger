@@ -19,12 +19,12 @@ import { monthKey, periodLabel, periodOf } from '@/lib/period'
 import { useTheme } from '@/lib/theme'
 import { usePeriod } from '@/lib/usePeriod'
 import { useShortcuts } from '@/lib/useShortcuts'
+import { TOP_CATEGORIES } from './chart'
 import { categoryTotals } from './stats'
+import { CategoryTrend } from './CategoryTrend'
 import { YearTrend } from './YearTrend'
 import { ui } from '@/lib/i18n'
 
-/** The donut shows the largest categories and folds the rest into "Other"; the table always lists every one. */
-const SLICES = 7
 
 type Slice = { key: string; name: string; value: number; label: string; share: string; fill: string }
 
@@ -72,8 +72,8 @@ export function StatsPage() {
     const category = categoryById.get(c.categoryId)
     return { ...c, category, name: category?.name ?? '—', fill: category ? themedColor(category.color, dark) : 'var(--muted-foreground)' }
   })
-  const rest = ranked.slice(SLICES)
-  const slices: Slice[] = ranked.slice(0, SLICES).map((c) => ({
+  const rest = ranked.slice(TOP_CATEGORIES)
+  const slices: Slice[] = ranked.slice(0, TOP_CATEGORIES).map((c) => ({
     key: c.categoryId, name: c.name, value: c.total.toNumber(), label: formatMoney(c.total), share: `${c.share.toFixed(1)}%`, fill: c.fill,
   }))
   if (rest.length > 0) {
@@ -193,6 +193,8 @@ export function StatsPage() {
             </div>
           </Card>
         </div>
+
+        <CategoryTrend period={period} kind={kind} categories={categoryById} onPick={(year, month) => goTo(periodOf(year, month, startDay))} />
       </main>
     </>
   )

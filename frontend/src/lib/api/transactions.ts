@@ -31,12 +31,15 @@ export type SaveResult = { transaction: Transaction; warnings: string[] }
 
 const key = ['transactions'] as const
 
+/** The API's largest page; a list of exactly this many may be cut short. */
+export const PAGE_LIMIT = 1000
+
 /** One period's transactions, newest first. Saves refetch it via the MutationCache (App.tsx). */
 export function useTransactions(from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: [...key, from, to],
     enabled,
-    queryFn: () => apiFetch<Transaction[]>(`/api/transactions?from=${from}&to=${to}&pageSize=1000`),
+    queryFn: () => apiFetch<Transaction[]>(`/api/transactions?from=${from}&to=${to}&pageSize=${PAGE_LIMIT}`),
   })
 }
 

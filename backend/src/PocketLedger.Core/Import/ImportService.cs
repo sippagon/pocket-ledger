@@ -161,9 +161,16 @@ public sealed class ImportService(PocketLedgerDbContext db, TimeProvider time)
                     .SetProperty(t => t.IsDeleted, false).SetProperty(t => t.DeletedAtUtc, (DateTime?)null).SetProperty(t => t.UpdatedAtUtc, now), ct);
             }
 
+            // Created master data goes only while nothing uses it: transactions, templates or recurring rules.
             var used = db.TransactionsIncludingTrash;
-            await db.Accounts.Where(a => a.ImportBatchId == id && !used.Any(t => t.AccountId == a.Id || t.ToAccountId == a.Id)).ExecuteDeleteAsync(ct);
-            await db.Categories.Where(c => c.ImportBatchId == id && !used.Any(t => t.CategoryId == c.Id)).ExecuteDeleteAsync(ct);
+            var drafts = db.Templates.Select(d => new { d.AccountId, d.ToAccountId, d.CategoryId })
+                .Concat(db.RecurringRules.Select(d => new { d.AccountId, d.ToAccountId, d.CategoryId }));
+            await db.Accounts.Where(a => a.ImportBatchId == id
+                    && !used.Any(t => t.AccountId == a.Id || t.ToAccountId == a.Id)
+                    && !drafts.Any(d => d.AccountId == a.Id || d.ToAccountId == a.Id))
+                .ExecuteDeleteAsync(ct);
+            await db.Categories.Where(c => c.ImportBatchId == id && !used.Any(t => t.CategoryId == c.Id) && !drafts.Any(d => d.CategoryId == c.Id))
+                .ExecuteDeleteAsync(ct);
             batch.UndoneAtUtc = Now;
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);

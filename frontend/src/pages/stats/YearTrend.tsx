@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMonthlySummary } from '@/lib/api/summary'
 import { formatMoney } from '@/lib/money'
 import type { Period } from '@/lib/period'
+import { moneyTick, monthName } from './chart'
 import { ui } from '@/lib/i18n'
 
 type Point = { month: number; name: string; income: number; expense: number; incomeLabel: string; expenseLabel: string; net: Decimal }
@@ -15,8 +16,6 @@ const SERIES = [
   { key: 'expense', label: ui.common.types.Expense, color: 'var(--expense)' },
 ] as const
 
-const compact = new Intl.NumberFormat(ui.locale, { notation: 'compact', maximumFractionDigits: 1 })
-const monthName = (month: number, style: 'short' | 'long') => new Date(2000, month - 1, 1).toLocaleDateString(ui.locale, { month: style })
 
 function PointTooltip({ active, payload }: { active?: boolean; payload?: readonly { payload?: unknown }[] }) {
   const point = active ? (payload?.[0]?.payload as Point | undefined) : undefined
@@ -77,7 +76,7 @@ export function YearTrend({ period, onPick }: { period: Period; onPick: (month: 
             onClick={(state) => state.activeLabel && onPick(points.find((p) => p.name === state.activeLabel)?.month ?? period.month)}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-            <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => `฿${compact.format(v)}`} />
+            <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={moneyTick} />
             <ReferenceLine x={monthName(period.month, 'short')} stroke="var(--border)" strokeWidth={8} strokeOpacity={0.6} />
             <ChartTooltip content={PointTooltip} />
             {SERIES.map((s) => (

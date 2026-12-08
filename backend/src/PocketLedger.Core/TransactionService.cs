@@ -52,6 +52,8 @@ public sealed record TransactionFilter(
 public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clock)
 {
     private const int MaxPageSize = 1000;
+    /// <summary>Keeps a reconcile difference inside the decimal(19,4) column.</summary>
+    private const decimal MaxAmount = 1_000_000_000_000m;
 
     /// <summary>Newest first: date, then time.</summary>
     public async Task<IReadOnlyList<TransactionDto>> ListAsync(TransactionFilter f, CancellationToken ct)
@@ -145,6 +147,8 @@ public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clo
     /// </summary>
     public async Task<SaveTransactionResult> ReconcileAsync(Guid accountId, decimal balance, CancellationToken ct)
     {
+        if (decimal.Round(balance, 2) != balance || Math.Abs(balance) >= MaxAmount)
+            throw RuleException.Invalid("Enter the balance with at most 2 decimal places, below 1,000,000,000,000.");
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == accountId, ct) ?? throw RuleException.NotFound("Account");
         var difference = balance - await db.BalanceAsync(account, clock.Today, ct);
         if (difference == 0) throw RuleException.Invalid("The balance already matches.");
