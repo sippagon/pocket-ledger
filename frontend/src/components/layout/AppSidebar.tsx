@@ -2,6 +2,7 @@ import {
   ArrowDownToLineIcon,
   ChevronsUpDownIcon,
   LandmarkIcon,
+  LayoutGridIcon,
   ListIcon,
   LogOutIcon,
   PieChartIcon,
@@ -63,6 +64,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ]
 
 const THEMES: ThemeChoice[] = ['light', 'dark', 'system']
+
+/** §3.2: set when the app is opened from the portal, which then gets a link back. */
+const PORTAL_URL = (import.meta.env.VITE_PORTAL_URL as string | undefined)?.trim()
 
 /** Light / Dark / System as a segmented control; Radix radio items keep menu keyboard navigation. */
 function ThemeSwitch() {
@@ -159,6 +163,13 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          {PORTAL_URL && (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip={ui.nav.portal}>
+                <a href={PORTAL_URL}><LayoutGridIcon aria-hidden /><span>{ui.nav.portal}</span></a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <ProfileMenu />
           </SidebarMenuItem>

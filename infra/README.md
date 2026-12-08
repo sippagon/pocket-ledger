@@ -58,6 +58,7 @@ Under Authentication → Single-page application, add `<webUrl>/login` as a redi
 | Variable | `VITE_ENTRA_CLIENT_ID` | client ID |
 | Variable | `VITE_ENTRA_API_SCOPE` | `api://<client-id>/access_as_user` |
 | Variable | `VITE_APP_VERSION` | e.g. `1.0.0` |
+| Variable | `VITE_PORTAL_URL` | Optional: the portal's URL; adds a Portal link to the sidebar |
 
 Publish profiles need basic-auth publishing: on each web app, Configuration → General settings → **SCM Basic
 Auth Publishing: On**, then download the profile.

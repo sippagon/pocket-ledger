@@ -90,4 +90,27 @@ public sealed class SummaryTests(TestApp app) : IClassFixture<TestApp>
 
     private Task<HttpResponseMessage> Put(DayOfWeek weekStart, byte monthStartDay) =>
         _client.PutAsJsonAsync("/api/settings", new UpdateSettingsRequest(weekStart, monthStartDay), app.Json);
+
+    [Fact]
+    public async Task Category_trend_lists_each_period_oldest_first_for_one_kind()
+    {
+        var account = await app.CreateAccountAsync();
+        var (food, travel) = (await app.CreateCategoryAsync(), await app.CreateCategoryAsync());
+        var salary = await app.CreateCategoryAsync(CategoryKind.Income);
+        // A year no other test uses; the range crosses the year end.
+        await app.AddTransactionAsync(account, food, 100m, new DateOnly(2031, 11, 3));
+        await app.AddTransactionAsync(account, food, 50m, new DateOnly(2031, 11, 30));
+        await app.AddTransactionAsync(account, travel, 900m, new DateOnly(2032, 1, 10));
+        await app.AddTransactionAsync(account, food, 77m, new DateOnly(2032, 1, 11), deleted: true); // Trash: left out
+        await app.AddTransactionAsync(account, salary, 5000m, new DateOnly(2031, 12, 1), type: TransactionType.Income);
+
+        var trend = await _client.GetFromJsonAsync<List<TrendPeriod>>("/api/summary/categories?year=2032&month=1&months=3&kind=Expense", app.Json);
+        Assert.Equal([(2031, 11), (2031, 12), (2032, 1)], trend!.Select(p => (p.Year, p.Month)));
+        Assert.Equal(150m, trend[0].Totals[food]);
+        Assert.Empty(trend[1].Totals); // the salary is income
+        Assert.Equal(900m, trend[2].Totals[travel]);
+        Assert.False(trend[2].Totals.ContainsKey(food));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/summary/categories?year=2032&month=1&months=25&kind=Expense")).StatusCode);
+    }
 }

@@ -25,6 +25,21 @@ export const msalInstance = new PublicClientApplication({
   cache: { cacheLocation: 'sessionStorage' },
 })
 
+/**
+ * §3.2 portal single sign-on: the portal links here with `?login_hint=<email>`. With no session yet, bounce to
+ * Microsoft without any screen (`prompt: 'none'`); while the Microsoft session is alive it returns at once, signed in,
+ * to the same page. When it can't (`login_required`), the redirect comes back to /login, where the normal sign-in
+ * button shows. Returns true when it navigated away.
+ */
+export async function signInFromPortal(): Promise<boolean> {
+  const url = new URL(window.location.href)
+  const loginHint = url.searchParams.get('login_hint')
+  if (!loginHint || getAccount()) return false
+  url.searchParams.delete('login_hint')
+  await msalInstance.loginRedirect({ scopes: [apiScope], loginHint, prompt: 'none', redirectStartPage: url.toString() })
+  return true
+}
+
 /** Always shows Microsoft's account picker, so signing in is a deliberate account choice. */
 export function signIn() {
   return msalInstance.loginRedirect({ scopes: [apiScope], prompt: 'select_account' })

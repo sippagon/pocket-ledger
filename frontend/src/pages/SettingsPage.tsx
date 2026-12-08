@@ -41,7 +41,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={ui.settings.title} />
-      <main className="grid w-full max-w-6xl items-start gap-5 p-6 lg:grid-cols-2">
+      <main className="grid w-full items-start gap-5 p-6 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
           <Card>
             <form onSubmit={save} className="flex flex-col gap-6">

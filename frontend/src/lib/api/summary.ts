@@ -12,3 +12,14 @@ export function useMonthlySummary(year: number, enabled: boolean) {
     queryFn: () => apiFetch<MonthSummary[]>(`/api/summary/monthly?year=${year}`),
   })
 }
+
+/** One period of a category trend: each category's total (absent = none). */
+export type TrendPeriod = { year: number; month: number; totals: Record<string, Money> }
+
+/** Per-category totals for `months` periods ending with year/month, oldest first. */
+export function useCategoryTrend(year: number, month: number, months: number, kind: 'Expense' | 'Income') {
+  return useQuery({
+    queryKey: ['summary', 'categories', year, month, months, kind],
+    queryFn: () => apiFetch<TrendPeriod[]>(`/api/summary/categories?year=${year}&month=${month}&months=${months}&kind=${kind}`),
+  })
+}

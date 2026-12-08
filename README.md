@@ -21,7 +21,8 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
 - **Calendar tab:** the month as a grid from your first day of week, with each day's income and expense;
   click a day to see its transactions.
 - **Monthly tab:** the year's 12 months with income, expense, net and count; click one to open it.
-- **Filters:** note search, type, account, and category (from Stats).
+- **Filters:** note search, type, account, and category (from Stats); under **Filters**, a date range across
+  months and an amount range.
 - **Row menu:** Edit, Duplicate to today, Delete (to Trash, with **Undo**).
 - **Add / edit panel:** a large amount field and a category grid with search. Accounts show their
   balances. Your last-used account and category are preselected. **Save & add another** keeps type,
@@ -54,6 +55,7 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
 - **The month by category** (Expense or Income): a labeled donut, or ranked bars, beside a scrolling table
   with share bars, amounts and counts.
 - Click a slice, bar or row to see that category's transactions for the month.
+- **Category trends:** the last 6 or 12 months stacked by category; pick one to see it alone with its average.
 
 ### Accounts
 
@@ -169,10 +171,11 @@ resources come from [infra/main.bicep](infra/main.bicep); see [infra/README.md](
 categories · M3 transactions, balances and the daily view · M4 calendar, monthly, stats and settings ·
 M5 Money Manager import and CSV/XLSX export · phase 1 finish: Trash purge, saved cache for instant start,
 UI text in one resource file. The phase 1 MVP (spec §3.1) is complete · v1.1 M6 templates and reconcile ·
-M7 recurring transactions · M8 budgets.
+M7 recurring transactions · M8 budgets · M10 date and amount filters, category trends · portal single
+sign-on (this app's side: `?login_hint=` and an optional Portal link).
 
-**Next (v1.1, spec §15):** M9 phone layout and PWA · M10 amount/date filters, category trends, credit-card
-cycles · portal single sign-on once the portal exists.
+**Next (v1.1, spec §15):** M9 phone layout and PWA (lowest priority) · later: saved filters, credit-card
+cycles · the portal itself (separate repo) after splitting the app registrations.
 
 Milestone scope is in spec §15.
 

@@ -17,16 +17,18 @@ import { useCategories } from '@/lib/api/categories'
 import { useMe } from '@/lib/api/me'
 import { useMonthlySummary } from '@/lib/api/summary'
 import {
-  useDeleteTransaction, useRestoreTransaction, useTransactions, type Transaction, type TransactionType,
+  PAGE_LIMIT, useDeleteTransaction, useRestoreTransaction, useTransactions, type Transaction, type TransactionType,
 } from '@/lib/api/transactions'
 import { formatMoney, sumMoney } from '@/lib/money'
-import { ledgerNow, periodLabel, periodOf } from '@/lib/period'
+import { ledgerNow, periodLabel, periodOf, shortDate } from '@/lib/period'
 import { usePeriod } from '@/lib/usePeriod'
 import { useShortcuts } from '@/lib/useShortcuts'
 import { CalendarView } from './CalendarView'
 import { DailyList, type RowActions } from './DailyList'
 import { groupByDay, totals } from './days'
 import { MonthlyView } from './MonthlyView'
+import { amountMatches, NO_FILTERS, rangeOf, type MoreFilterValues } from './filters'
+import { MoreFilters } from './MoreFilters'
 import { TransactionSheet, type SheetRequest } from './TransactionSheet'
 import { ui } from '@/lib/i18n'
 
@@ -39,7 +41,11 @@ export function TransactionsPage() {
   const { period, startDay, params, setParam, goTo, shift: shiftMonths } = usePeriod()
   const categoryId = params.get('category')
   const [tab, setTab] = useState<Tab>('daily')
-  const yearly = tab === 'monthly'
+  const [more, setMore] = useState<MoreFilterValues>(NO_FILTERS)
+  // A date range replaces the month: the list spans it, so only the Daily view applies and the stepper steps aside.
+  const range = rangeOf(more)
+  const view: Tab = range ? 'daily' : tab
+  const yearly = view === 'monthly'
   const [search, setSearch] = useState('')
   const [type, setType] = useState<TransactionType | 'all'>('all')
   const [accountId, setAccountId] = useState('all')
@@ -49,7 +55,9 @@ export function TransactionsPage() {
   const restore = useRestoreTransaction()
   const searchBox = useRef<HTMLInputElement>(null)
 
-  const { data: transactions, isPending } = useTransactions(period.from, period.to, !yearly)
+  const span = range ?? period
+  const { data: transactions, isPending } = useTransactions(span.from, span.to, !yearly)
+  const amountOk = amountMatches(more)
   const { data: months } = useMonthlySummary(period.year, yearly)
   const accounts = useAccounts().data ?? []
   const categories = useCategories().data ?? []
@@ -62,7 +70,8 @@ export function TransactionsPage() {
     (type === 'all' || t.type === type)
     && (!categoryId || t.categoryId === categoryId)
     && (accountId === 'all' || t.accountId === accountId || t.toAccountId === accountId)
-    && (!query || (t.note ?? '').toLowerCase().includes(query)))
+    && (!query || (t.note ?? '').toLowerCase().includes(query))
+    && amountOk(t))
   const sum = totals(rows)
   // The Monthly tab shows the year: cards total its 12 periods and the stepper moves by year.
   const income = yearly ? sumMoney((months ?? []).map((m) => m.income)) : sum.income
@@ -88,23 +97,36 @@ export function TransactionsPage() {
   useShortcuts({
     n: () => setSheet({}),
     '/': () => searchBox.current?.focus(),
-    ArrowLeft: () => shift(-1),
-    ArrowRight: () => shift(1),
+    ArrowLeft: () => !range && shift(-1),
+    ArrowRight: () => !range && shift(1),
   })
+
 
   return (
     <>
       <PageHeader title={ui.transactions.title}>
-        <MonthStepper label={yearly ? String(period.year) : periodLabel(period)} unit={yearly ? 'year' : 'month'}
-          onPrevious={() => shift(-1)} onNext={() => shift(1)} />
+        {range ? (
+          <Badge variant="secondary" className="h-9 gap-1.5 rounded-lg pr-1 text-sm font-normal tabular-nums">
+            {shortDate(range.from)} – {shortDate(range.to)}
+            <Button variant="ghost" size="icon" className="size-6" aria-label={ui.transactions.clearRange}
+              onClick={() => setMore({ ...more, from: '', to: '' })}>
+              <XIcon />
+            </Button>
+          </Badge>
+        ) : (
+          <MonthStepper label={yearly ? String(period.year) : periodLabel(period)} unit={yearly ? 'year' : 'month'}
+            onPrevious={() => shift(-1)} onNext={() => shift(1)} />
+        )}
         <Button onClick={() => setSheet({})} aria-keyshortcuts="N"><PlusIcon /> {ui.transactions.add}</Button>
       </PageHeader>
 
       <main className="flex w-full flex-col gap-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={tab} onValueChange={(t) => setTab(t as Tab)}>
+          <Tabs value={view} onValueChange={(t) => setTab(t as Tab)}>
             <TabsList>
-              {(['daily', 'calendar', 'monthly'] as const).map((v) => <TabsTrigger key={v} value={v}>{ui.transactions.tabs[v]}</TabsTrigger>)}
+              {(['daily', 'calendar', 'monthly'] as const).map((v) => (
+                <TabsTrigger key={v} value={v} disabled={!!range && v !== 'daily'}>{ui.transactions.tabs[v]}</TabsTrigger>
+              ))}
             </TabsList>
           </Tabs>
           {!yearly && <div className="flex flex-wrap items-center gap-2">
@@ -137,6 +159,7 @@ export function TransactionsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <MoreFilters value={more} onChange={setMore} />
           </div>}
         </div>
 
@@ -147,23 +170,27 @@ export function TransactionsPage() {
             className={net.isNegative() ? 'text-negative' : 'text-positive'} />
         </div>
 
+        {range && transactions?.length === PAGE_LIMIT && (
+          <p className="text-[13px] text-warning">{ui.transactions.rangeCapped(PAGE_LIMIT)}</p>
+        )}
+
         {(yearly ? !months : isPending) ? (
           <Skeleton className="h-64 w-full rounded-xl" />
         ) : yearly ? (
           <MonthlyView months={months!} today={today} showDates={startDay !== 1}
             onOpen={(month) => { goTo(periodOf(period.year, month, startDay)); setTab('daily') }} />
-        ) : tab === 'calendar' ? (
+        ) : view === 'calendar' ? (
           <CalendarView key={period.from} period={period} rows={rows} today={today} weekStart={weekStart}
             actions={actions} accounts={accountById} categories={categoryById} />
         ) : rows.length === 0 ? (
           <Card className="items-center gap-3 py-12 text-center">
             <p className="text-sm text-muted-foreground">
-              {transactions?.length ? ui.transactions.noMatch : ui.transactions.noneThisMonth}
+              {transactions?.length ? ui.transactions.noMatch : range ? ui.transactions.noneInRange : ui.transactions.noneThisMonth}
             </p>
             {!transactions?.length && <Button onClick={() => setSheet({})}><PlusIcon /> {ui.transactions.add}</Button>}
           </Card>
         ) : (
-          <DailyList key={period.from} days={groupByDay(rows)} today={today} actions={actions}
+          <DailyList key={span.from} days={groupByDay(rows)} today={today} actions={actions}
             accounts={accountById} categories={categoryById} />
         )}
       </main>

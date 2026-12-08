@@ -38,7 +38,7 @@ export function BudgetsPage() {
       <PageHeader title={ui.budgets.title}>
         <MonthStepper label={periodLabel(period)} onPrevious={() => shift(-1)} onNext={() => shift(1)} />
       </PageHeader>
-      <main className="flex w-full max-w-4xl flex-col gap-5 p-6">
+      <main className="flex w-full flex-col gap-5 p-6">
         {!budgets || !categories || isPending
           ? <Skeleton className="h-64 w-full rounded-xl" />
           // Keyed by the saved set, so the inputs start over from what the server has after each save.
