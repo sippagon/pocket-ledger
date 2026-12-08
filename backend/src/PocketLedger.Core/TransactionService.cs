@@ -111,8 +111,9 @@ public sealed class TransactionService(PocketLedgerDbContext db)
     public async Task RestoreAsync(Guid id, CancellationToken ct)
     {
         var rows = await db.TransactionsIncludingTrash.Where(t => t.Id == id || t.LinkedTxnId == id).ToListAsync(ct);
-        var txn = rows.SingleOrDefault(t => t.Id == id) ?? throw RuleException.NotFound("Transaction");
-        foreach (var row in rows.Where(t => t.Id == id || t.DeletedAtUtc == txn.DeletedAtUtc)) row.Restore();
+        var trashedAt = (rows.SingleOrDefault(t => t.Id == id) ?? throw RuleException.NotFound("Transaction")).DeletedAtUtc;
+        // Read before the loop: restoring the transaction clears its DeletedAtUtc.
+        foreach (var row in rows.Where(t => t.Id == id || t.DeletedAtUtc == trashedAt)) row.Restore();
         await db.SaveChangesAsync(ct);
     }
 
