@@ -31,7 +31,7 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
   "Waking up…" notice.
 - **Instant start:** the last data you saw is saved in the browser, so the app draws at once while the
   free server wakes, then refreshes. Signing out clears it.
-- **Trash** keeps deleted transactions for 30 days, then empties itself.
+- **Trash** page lists deleted transactions for 30 days, each with **Restore**, then empties itself.
 - **Templates:** save an entry as a template ("Coffee ฿65 · Food · KBank"); its chip prefills the add panel.
 - **Shortcuts:** `N` new · `/` search · `←` `→` month · `Ctrl+Enter` save.
 
@@ -172,10 +172,11 @@ categories · M3 transactions, balances and the daily view · M4 calendar, month
 M5 Money Manager import and CSV/XLSX export · phase 1 finish: Trash purge, saved cache for instant start,
 UI text in one resource file. The phase 1 MVP (spec §3.1) is complete · v1.1 M6 templates and reconcile ·
 M7 recurring transactions · M8 budgets · M10 date and amount filters, category trends · portal single
-sign-on (this app's side: `?login_hint=` and an optional Portal link).
+sign-on (this app's side: `?login_hint=` and an optional Portal link) · Trash page.
 
-**Next (v1.1, spec §15):** M9 phone layout and PWA (lowest priority) · later: saved filters, credit-card
-cycles · the portal itself (separate repo) after splitting the app registrations.
+**Next (v1.1, spec §15):** M9 phone layout and PWA (lowest priority) · later: saved filters · the portal
+itself (separate repo) after giving Pocket Ledger its own app registration. Credit-card cycles are dropped
+for now.
 
 Milestone scope is in spec §15.
 

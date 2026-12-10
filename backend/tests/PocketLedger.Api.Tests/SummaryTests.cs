@@ -104,8 +104,8 @@ public sealed class SummaryTests(TestApp app) : IClassFixture<TestApp>
         await app.AddTransactionAsync(account, food, 77m, new DateOnly(2032, 1, 11), deleted: true); // Trash: left out
         await app.AddTransactionAsync(account, salary, 5000m, new DateOnly(2031, 12, 1), type: TransactionType.Income);
 
-        var trend = await _client.GetFromJsonAsync<List<TrendPeriod>>("/api/summary/categories?year=2032&month=1&months=3&kind=Expense", app.Json);
-        Assert.Equal([(2031, 11), (2031, 12), (2032, 1)], trend!.Select(p => (p.Year, p.Month)));
+        var trend = (await _client.GetFromJsonAsync<List<TrendPeriod>>("/api/summary/categories?year=2032&month=1&months=3&kind=Expense", app.Json))!;
+        Assert.Equal([(2031, 11), (2031, 12), (2032, 1)], trend.Select(p => (p.Year, p.Month)));
         Assert.Equal(150m, trend[0].Totals[food]);
         Assert.Empty(trend[1].Totals); // the salary is income
         Assert.Equal(900m, trend[2].Totals[travel]);

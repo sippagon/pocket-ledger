@@ -38,8 +38,14 @@ export function parseMonthKey(key: string | null, startDay: number): Period | nu
   return match ? periodOf(Number(match[1]), Number(match[2]), startDay) : null
 }
 
+const shortDateFormat = new Intl.DateTimeFormat(ui.locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const shortDateTimeFormat = new Intl.DateTimeFormat(ui.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
 /** "7 Dec 2026". */
-export const shortDate = (date: string) => fromIsoDate(date).toLocaleDateString(ui.locale, { day: 'numeric', month: 'short', year: 'numeric' })
+export const shortDate = (date: string) => shortDateFormat.format(fromIsoDate(date))
+
+/** A UTC timestamp in local time: "7 Dec, 14:05". */
+export const shortDateTime = (utc: string) => shortDateTimeFormat.format(new Date(utc))
 
 export function periodLabel(p: Period): string {
   return new Date(Date.UTC(p.year, p.month - 1, 1)).toLocaleDateString(ui.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })

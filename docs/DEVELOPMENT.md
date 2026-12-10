@@ -81,7 +81,11 @@ regenerating it, which would drop local data.
   checks, merge, restore) uses `db.TransactionsIncludingTrash`, which lifts only that filter. Rows trashed
   in one action share `DeletedAtUtc`, which is how a restore brings back exactly those rows. Rows older
   than `Transaction.TrashRetention` (30 days, also the import undo window) are deleted for good by
-  `PurgeTrashAsync` on every `GET /api/me`; there are no background jobs.
+  `PurgeTrashAsync` on every `GET /api/me`; there are no background jobs. The Trash page reads
+  `ListTrashAsync`; `RestoreAsync` refuses (409) a restore that would leave a transfer with two fees or
+  collide with a re-imported row on `UX_Txn_ImportHash`.
+- **UTC.** Every `DateTime` column is UTC and is read back as `DateTimeKind.Utc` (a convention in
+  `PocketLedgerDbContext`), so JSON sends the "Z"; dates and times of day use `DateOnly` and `TimeOnly`.
 - **Balances** have one implementation: `Balances.EffectsAsync` (one grouped query, §5.4). Never store a
   balance; anything that needs one calls it.
 - **Transactions** are created with a client-generated `Id` (a retried POST returns the stored row) and

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PocketLedger.Domain;
 
 namespace PocketLedger.Infrastructure;
@@ -32,6 +33,13 @@ public sealed class PocketLedgerDbContext(DbContextOptions<PocketLedgerDbContext
 
     /// <summary>Transactions with Trash included (the user filter still applies): for in-use checks and merges.</summary>
     public IQueryable<Transaction> TransactionsIncludingTrash => Transactions.IgnoreQueryFilters([SoftDeleteFilter]);
+
+    /// <summary>Every DateTime column holds UTC: read it back as such, so JSON carries the "Z" and browsers don't take it
+    /// for local time.</summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder conventions) =>
+        conventions.Properties<DateTime>().HaveConversion<UtcConverter>();
+
+    private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
     protected override void OnModelCreating(ModelBuilder model)
     {

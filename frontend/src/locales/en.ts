@@ -54,6 +54,7 @@ export const en = {
     categories: 'Categories',
     importExport: 'Import / Export',
     settings: 'Settings',
+    trash: 'Trash',
     profileMenu: 'Profile and settings',
     portal: 'Portal',
   },
@@ -191,6 +192,19 @@ export const en = {
     deleteTitle: 'Delete this recurring transaction?',
     deleteText: 'No more transactions will be made from it. The ones already made stay.',
     deleted: 'Recurring transaction deleted',
+  },
+
+  trash: {
+    title: 'Trash',
+    columns: { what: 'Transaction', date: 'Date', deleted: 'Deleted', amount: 'Amount' },
+    restore: 'Restore',
+    restoreLabel: (title: string, amount: string) => `Restore ${title}, ${amount}`,
+    restored: 'Transaction restored',
+    withFee: (fee: string) => `fee ${fee}`,
+    /** Days until it is deleted for good. */
+    goesIn: (days: number) => (days === 0 ? 'Deleted for good on next app load' : `Deleted for good in ${plural(days, 'day')}`),
+    empty: 'Trash is empty. Deleted transactions wait here before they go for good.',
+    hint: (days: number) => `Deleted transactions stay here for ${days} days, then they're deleted for good when you open the app. Restoring a transfer brings back the fee deleted with it.`,
   },
 
   stats: {

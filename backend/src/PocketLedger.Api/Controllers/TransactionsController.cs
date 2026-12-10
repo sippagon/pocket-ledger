@@ -31,6 +31,9 @@ public sealed class TransactionsController(TransactionService transactions) : Co
         return NoContent();
     }
 
+    [HttpGet("trash")]
+    public Task<IReadOnlyList<TransactionDto>> Trash(CancellationToken ct) => transactions.ListTrashAsync(ct);
+
     [HttpPost("{id:guid}/restore")]
     public async Task<IActionResult> Restore(Guid id, CancellationToken ct)
     {
