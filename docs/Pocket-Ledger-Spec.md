@@ -2,7 +2,7 @@
 
 > **Working name:** Pocket Ledger (rename freely)
 > **Owner:** you (single user)
-> **Status:** v0.4.4 — 2026-12-10. MVP and most of v1.1 are built; README Status lists what is left (implementers: start with §15)
+> **Status:** v0.4.5 — 2026-12-10. MVP and most of v1.1 are built; README Status lists what is left (milestones: §15)
 > **Inspiration:** Realbyte *Money Manager* (the app currently used for expense tracking)
 > **Stack:** Vite + React + TypeScript · shadcn/ui · MSAL (Microsoft Entra ID) · .NET 10 (ASP.NET Core, same as worklog) · Azure Free Tier
 > **Auth/infra reference:** [sippagon/worklog](https://github.com/sippagon/worklog)
@@ -12,6 +12,7 @@
 
 | Version | Changes |
 |---|---|
+| v0.4.5 | Docs cleanup: finished planning removed (§1 brainstorm and feature ideas, §10 release plan with estimates, §15 handoff checklist and M0–M5 criteria); §1 keeps the product principles, §15 the v1.1 milestones and the quality bar. The `docs/design` boards are gone: out of date and not renderable from the repo; §9 and Appendix A hold the design. |
 | v0.4.4 | **MCP connector** (§6.1, a v2 "AI" idea pulled forward): `/mcp` inside the API, off by default, same Entra tokens and allow-list; six name-based tools; `add_transaction` refuses a near-duplicate unless asked. |
 | v0.4.3 | **M9 phone layout** (§3.2, §9): below 768 px the sidebar is a drawer (closes on pick), the page header wraps, the Add button floats at the bottom right, and the add/edit form opens as a bottom sheet (92% of the screen) with large Save buttons. List rows fold: secondary columns hide or move to a second line, header rows hide; summary cards shrink to one strip; the calendar shows dots instead of amounts; Stats and the import wizard stack. Dialogs stay centered (they already fit a phone) rather than becoming bottom sheets. **Installable**: web manifest, home-screen icons and theme colors; no service worker or offline add queue (not needed so far). Boards: "Phone layout (M9)" row in the design canvas. |
 | v0.4.2 | **Trash page** (S9, `/trash`, `GET /transactions/trash`): deleted transactions, last deleted first, with when each goes for good and **Restore**. A fee deleted with its transfer is listed on the transfer and restored with it. Restore answers 409 instead of making a clash: a fee whose transfer is in Trash or already has a fee, or an imported row whose file row was imported again. API timestamps (`…AtUtc`) carry the UTC "Z". `GET /me` returns `trashDays` (the retention), so the page's countdown matches the purge. |
@@ -28,31 +29,13 @@
 
 ---
 
-## 1. Brainstorm
-
-### 1.1 Why build this instead of keeping Money Manager?
-
-| Pain / desire | What Pocket Ledger does about it |
-|---|---|
-| Data is locked on the phone (SQLite backup files, Excel export) | Data lives in your own Azure SQL DB. You can query it, export it and back it up yourself |
-| Can't comfortably review or edit on a laptop | Web app: desktop first, phone layout later |
-| Fixed reports | Build the exact charts and breakdowns you want |
-| Subscription / ads / feature gating | Your app, your rules, $0 on the Azure free tier |
-| Learning project | Real end-to-end practice: React + shadcn, MSAL auth, .NET API, Azure IaC and CI/CD |
-
-### 1.2 Product principles
+## 1. Product principles
 
 1. **Logging speed comes first.** Adding an expense should take **≤ 5 seconds**. If logging is slow, you'll go back to Money Manager.
 2. **Simple data model.** One level of categories, one short note. Fewer fields means faster logging and cleaner reports.
 3. **Familiar mental model.** Keep Money Manager's concepts (Accounts, Categories, Income/Expense/Transfer, Daily/Calendar/Monthly views, Stats) so switching costs nothing.
 4. **Your data, portable.** Import from Money Manager on day one; export CSV/XLSX any time.
 5. **Stay inside the free tier.** Every design choice is checked against the free limits (§7.3).
-
-### 1.3 Feature ideas (unfiltered)
-
-Quick-add · recent/favorite templates · recurring transactions · transfers between accounts · credit-card statement cycles · budgets per category · calendar heatmap · stats pie/bar charts · trends over months · search and filter · tags · receipt photo · multi-currency for trips · Money Manager import · CSV/XLSX export · dark mode · PWA offline queue · net worth over time · savings goals · LINE/Telegram bot quick-add · receipt OCR · AI monthly summary.
-
-The ideas are triaged into releases in §3.
 
 ---
 
@@ -703,19 +686,9 @@ Phone layout (M9, below 768 px): sidebar as a drawer, floating Add button, add/e
 
 ---
 
-## 10. Release Plan
+## 10. Release plan
 
-| Milestone | Contents | Est. effort |
-|---|---|---|
-| **M0 Spike** | Copy worklog's auth setup: app registration, MSAL login, allow-list policy, `GET /me`; SQL free DB via managed identity; measure cold start | 1 weekend |
-| **M1 Skeleton** | Repo, CI/CD, Bicep, EF migrations, app shell (sidebar + profile + theme), login + access denied | 1 week |
-| **M2 Master data** | Accounts (3 types), Categories page with seed list, archive/merge | 1 week |
-| **M3 Core logging** | Add/edit/delete transactions, transfer fees, Daily view, balances (§5.4 tests) | 2 weeks |
-| **M4 Views & stats** | Calendar, Monthly, Stats donut | 1–2 weeks |
-| **M5 Import/export** | Import wizard with modes, duplicate handling, undo; CSV/XLSX export → **switch over** | 2 weeks |
-| **v1.1** | Budgets, recurring, templates, search, credit-card cycles, reconcile, responsive/PWA, trends | 3–4 weeks |
-
-**MVP done when:** full Money Manager history is imported, account balances match your real balances, and you've used only Pocket Ledger for 2 weeks.
+All milestones so far are done; what is left is in `README.md` Status and §15.
 
 ---
 
@@ -807,31 +780,9 @@ Font: **Geist** (UI) and **Geist Mono** (IDs, code); amounts use `font-variant-n
 
 ---
 
-## 15. Implementation handoff
+## 15. Milestones
 
-**For the implementing agent.** This spec is the source of truth. Where it is silent, follow the worklog repo's conventions (https://github.com/sippagon/worklog), then shadcn/ui defaults. Don't build anything from §3.2–§3.4 (v1.1 and later).
-
-**Read first:** §3.1 (scope) → §5 (data model, categories, balance formula) → §6 (API) → §7.5–7.6 (structure, auth) → §8 (import) → §9.4 + Appendix A (UI).
-
-**Ask the owner before starting:**
-1. Entra app registration client ID, and their account object ID for `AllowedObjectIds` (or have them create these following §7.6).
-2. Azure subscription access / resource group name.
-3. A real Money Manager `.xlsx` export (needed before M5's parser; §8.6).
-
-**Repo layout:** `backend/` (`PocketLedger.Api`, `.Core`, `.Domain`, `.Infrastructure`, `tests/`), `frontend/` (Vite app, `src/lib/auth`, `src/lib/api`, `e2e/`), `infra/` (Bicep), `docs/`, `.github/workflows/backend.yml` + `frontend.yml`. Secrets never committed; provide `.env.example` and `appsettings.Development.json.example`.
-
-**Build order and done criteria**
-
-| Milestone | Done when |
-|---|---|
-| **M0 Auth spike** | Login via MSAL redirect works locally; `GET /api/me` returns 200 for the allow-listed oid, **403** for another account, **401** without a token; API refuses to start with an empty `Auth` section |
-| **M1 Skeleton** | App shell (sidebar, profile menu, theme Light/Dark/System persisted in localStorage), Login + Access denied screens, EF migrations at startup, CI builds and tests both projects, Bicep deploys SWA + F1 + free SQL DB |
-| **M2 Master data** | Accounts CRUD + archive; Categories page with the §5.3 seed (created on first `/me`), reorder, archive, merge, delete-when-unused; all §5.3 rules covered by tests |
-| **M3 Core logging** | Add/edit/delete/restore transactions incl. transfer fee; Daily view with collapsible days; summary cards; balances via §5.4 with every listed unit test passing (the worked example must reproduce exactly) |
-| **M4 Views & stats** | Calendar and Monthly tabs, Stats donut + drill-down, Settings incl. month start day (period rule tests at d = 1, 25, 31) |
-| **M5 Import / export** | Import wizard per §8 with all scenarios I1–I8 as passing tests against the real fixture; undo; export per §8.6 |
-
-v1.1 (§3.2), same loop per milestone:
+The MVP (§3.1, M0–M5) is complete. v1.1 (§3.2), one milestone at a time, follows the loop in `AGENTS.md`:
 
 | Milestone | Scope |
 |---|---|

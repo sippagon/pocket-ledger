@@ -116,7 +116,7 @@ backend/
   tests/PocketLedger.Api.Tests/    integration tests (one throwaway database per test class)
 frontend/                          Vite app: src/lib (auth, api, money, period), src/components, src/pages
 infra/                             Bicep template and deployment guide
-docs/                              spec, design boards, development guide
+docs/                              spec, development guide, MCP handoff
 ```
 
 ## Run locally
@@ -194,6 +194,5 @@ Milestone scope is in spec §15.
 | [AGENTS.md](AGENTS.md) | Working rules for coding agents: where decisions live, milestone loop, guardrails |
 | [docs/Pocket-Ledger-Spec.md](docs/Pocket-Ledger-Spec.md) | Product spec and source of truth: domain rules, API, screens, design tokens |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Setup, run and test, migrations, code conventions, troubleshooting |
-| [docs/design/](docs/design/) | UI design boards (desktop, light and dark) |
 | [infra/README.md](infra/README.md) | Azure resources and first deployment |
 | [frontend/README.md](frontend/README.md) | Pointer for the frontend folder |
