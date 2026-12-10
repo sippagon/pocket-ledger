@@ -21,6 +21,8 @@ export type Transaction = {
   fee: Money | null
   /** RowVersion, sent back as If-Match. */
   version: string
+  /** Set only on Trash rows. */
+  deletedAtUtc?: string | null
   /** Optimistic row not yet confirmed by the API (§7.4). */
   pending?: boolean
 }
@@ -84,6 +86,12 @@ export function useDeleteTransaction() {
     mutationFn: ({ id, version }: { id: string; version: string }) =>
       apiFetch<void>(`/api/transactions/${id}`, { method: 'DELETE', headers: { 'If-Match': `"${version}"` } }),
   })
+}
+
+/** Trash, last deleted first; a transfer's fee is the one deleted with it. Its own key: the period lists under
+ * ['transactions'] get optimistic adds. */
+export function useTrash() {
+  return useQuery({ queryKey: ['trash'], queryFn: () => apiFetch<Transaction[]>('/api/transactions/trash') })
 }
 
 export function useRestoreTransaction() {

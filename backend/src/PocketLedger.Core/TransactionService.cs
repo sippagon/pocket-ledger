@@ -17,10 +17,12 @@ public sealed record TransactionDto(
     string? Note,
     /// <summary>On a fee expense: the transfer it belongs to.</summary>
     Guid? LinkedTxnId,
-    /// <summary>On a transfer: its fee, if any.</summary>
+    /// <summary>On a transfer: its fee, if any (in Trash: the fee trashed with it).</summary>
     decimal? Fee,
     /// <summary>RowVersion; send it back in If-Match to update or delete.</summary>
-    byte[] Version);
+    byte[] Version,
+    /// <summary>Set only on Trash rows.</summary>
+    DateTime? DeletedAtUtc);
 
 /// <param name="Id">Client-generated, so a retried POST is idempotent. Not sent on PUT.</param>
 /// <param name="Fee">Transfers only: saved as a linked expense in Fees &amp; Charges on the source account.</param>
@@ -117,11 +119,41 @@ public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clo
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Brings back the transaction and the rows trashed with it, never a fee removed before that.</summary>
+    /// <summary>
+    /// Trash, last deleted first. A fee trashed together with its transfer is not listed on its own: restoring the
+    /// transfer brings it back.
+    /// </summary>
+    public async Task<IReadOnlyList<TransactionDto>> ListTrashAsync(CancellationToken ct)
+    {
+        var all = db.TransactionsIncludingTrash.AsNoTracking();
+        return await Project(all
+                .Where(t => t.IsDeleted && !all.Any(p => p.Id == t.LinkedTxnId && p.DeletedAtUtc == t.DeletedAtUtc))
+                .OrderByDescending(t => t.DeletedAtUtc)
+                .Take(MaxPageSize))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Brings back the transaction and the rows trashed with it, never a fee removed before that. 409 when it would
+    /// clash with what is there now: a fee whose transfer is in Trash or already has a fee, or an imported row
+    /// whose file row was imported again.
+    /// </summary>
     public async Task RestoreAsync(Guid id, CancellationToken ct)
     {
         var rows = await db.TransactionsIncludingTrash.Where(t => t.Id == id || t.LinkedTxnId == id).ToListAsync(ct);
-        var trashedAt = (rows.SingleOrDefault(t => t.Id == id) ?? throw RuleException.NotFound("Transaction")).DeletedAtUtc;
+        var txn = rows.SingleOrDefault(t => t.Id == id) ?? throw RuleException.NotFound("Transaction");
+        if (!txn.IsDeleted) return;
+        if (txn.LinkedTxnId is { } transferId)
+        {
+            if (!await db.Transactions.AnyAsync(t => t.Id == transferId, ct))
+                throw RuleException.Conflict("Its transfer is in Trash. Restore the transfer instead.");
+            if (await db.Transactions.AnyAsync(t => t.LinkedTxnId == transferId, ct))
+                throw RuleException.Conflict("Its transfer already has a fee.");
+        }
+        if (txn.ImportHash is { } hash && await db.Transactions.AnyAsync(t => t.ImportHash == hash, ct))
+            throw RuleException.Conflict("This row was imported again since it was deleted.");
+
+        var trashedAt = txn.DeletedAtUtc;
         // Read before the loop: restoring the transaction clears its DeletedAtUtc.
         foreach (var row in rows.Where(t => t.Id == id || t.DeletedAtUtc == trashedAt)) row.Restore();
         await db.SaveChangesAsync(ct);
@@ -266,11 +298,16 @@ public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clo
     private Task<TransactionDto> GetAsync(Guid id, CancellationToken ct) =>
         Project(db.TransactionsIncludingTrash.Where(t => t.Id == id)).SingleAsync(ct);
 
+    /// <summary>A transfer's fee is the one in the same state: live with a live transfer, trashed with it in Trash
+    /// (rows trashed together share DeletedAtUtc; a live row's is null). The subquery uses db.Transactions: a query
+    /// that lifts the SoftDelete filter (Trash) lifts it here too, while a lifted filter here would leak into lists.</summary>
     private IQueryable<TransactionDto> Project(IQueryable<Transaction> query) =>
         query.Select(t => new TransactionDto(
             t.Id, t.Type, t.TxnDate, t.TxnTime, t.Amount, t.AccountId, t.ToAccountId, t.CategoryId, t.Note, t.LinkedTxnId,
             t.Type == TransactionType.Transfer
-                ? db.Transactions.Where(f => f.LinkedTxnId == t.Id).Select(f => (decimal?)f.Amount).FirstOrDefault()
+                ? db.Transactions.Where(f => f.LinkedTxnId == t.Id && f.DeletedAtUtc == t.DeletedAtUtc)
+                    .Select(f => (decimal?)f.Amount).FirstOrDefault()
                 : null,
-            t.RowVersion));
+            t.RowVersion,
+            t.DeletedAtUtc));
 }

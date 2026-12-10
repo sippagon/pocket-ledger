@@ -13,6 +13,7 @@ import { formatMoney, signedAmount } from '@/lib/money'
 import { fromIsoDate } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import type { Day } from './days'
+import { transactionLabel } from './label'
 import { ui } from '@/lib/i18n'
 
 export type Lookups = { accounts: Map<string, Account>; categories: Map<string, Category> }
@@ -74,6 +75,11 @@ export function DailyList({ days, today, actions, ...lookups }: { days: Day[]; t
 }
 
 /** Stands in for a category icon on transfers. */
+/** The row's icon: the category's chip, or the transfer arrows. */
+export function TransactionIcon({ category }: { category?: Category }) {
+  return category ? <CategoryIcon icon={category.icon} color={category.color} className="size-8" /> : <TransferIcon />
+}
+
 export function TransferIcon() {
   return (
     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
@@ -84,10 +90,7 @@ export function TransferIcon() {
 
 /** One transaction row (§9.4 S2), shared by the Daily list and the Calendar's day panel. */
 export function TransactionRow({ txn, actions, accounts, categories }: { txn: Transaction; actions: RowActions } & Lookups) {
-  const account = accounts.get(txn.accountId)?.name ?? '—'
-  const category = txn.categoryId ? categories.get(txn.categoryId) : undefined
-  const isTransfer = txn.type === 'Transfer'
-  const title = isTransfer ? `${account} → ${accounts.get(txn.toAccountId ?? '')?.name ?? '—'}` : category?.name ?? '—'
+  const { account, category, isTransfer, title } = transactionLabel(txn, { accounts, categories })
   const note = isTransfer ? [ui.common.types.Transfer, txn.note].filter(Boolean).join(' · ') : txn.note
   const [shown, tone] = signedAmount(txn.type, txn.amount)
 
@@ -97,9 +100,7 @@ export function TransactionRow({ txn, actions, accounts, categories }: { txn: Tr
     <button type="button" disabled={txn.pending} onClick={() => actions.onEdit(txn)}
       aria-label={ui.transactions.row(title, shown, !!txn.pending)}
       className="grid w-full grid-cols-[36px_minmax(0,1.4fr)_minmax(0,1fr)_64px_140px] items-center gap-3 py-2.5 pl-4 text-left disabled:cursor-default">
-      {isTransfer || !category
-        ? <TransferIcon />
-        : <CategoryIcon icon={category.icon} color={category.color} className="size-8" />}
+      <TransactionIcon category={category} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium">{title}</span>
         {note && <span className="truncate text-[13px] text-muted-foreground">{note}</span>}

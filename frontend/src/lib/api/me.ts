@@ -11,7 +11,8 @@ export type Settings = {
   locale: string
 }
 
-export type Me = { objectId: string; name: string | null; email: string | null; settings: Settings }
+/** trashDays: how long Trash keeps a row. */
+export type Me = { objectId: string; name: string | null; email: string | null; settings: Settings; trashDays: number }
 
 export function useMe(enabled = true) {
   return useQuery({

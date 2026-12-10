@@ -4,7 +4,8 @@ using PocketLedger.Domain;
 
 namespace PocketLedger.Api.Controllers;
 
-public sealed record MeResponse(string ObjectId, string? Name, string? Email, SettingsDto Settings);
+/// <param name="TrashDays">How long Trash keeps a row (the purge above).</param>
+public sealed record MeResponse(string ObjectId, string? Name, string? Email, SettingsDto Settings, int TrashDays);
 
 [ApiController]
 [Route("api/me")]
@@ -31,6 +32,7 @@ public sealed class MeController(UserProvisioning provisioning, TransactionServi
             currentUser.UserId,
             User.FindFirst("name")?.Value,
             User.FindFirst("preferred_username")?.Value ?? User.FindFirst("email")?.Value,
-            SettingsDto.From(s));
+            SettingsDto.From(s),
+            (int)Transaction.TrashRetention.TotalDays);
     }
 }

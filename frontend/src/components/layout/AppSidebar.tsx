@@ -10,6 +10,7 @@ import {
   SlidersHorizontalIcon,
   TagIcon,
   TargetIcon,
+  Trash2Icon,
   type LucideIcon,
 } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
@@ -58,6 +59,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: ui.nav.data,
     items: [
       { to: '/import', label: ui.nav.importExport, icon: ArrowDownToLineIcon },
+      { to: '/trash', label: ui.nav.trash, icon: Trash2Icon },
       { to: '/settings', label: ui.nav.settings, icon: SlidersHorizontalIcon },
     ],
   },

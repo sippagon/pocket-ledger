@@ -20,6 +20,7 @@ import { RecurringPage } from '@/pages/recurring/RecurringPage'
 import { ImportExportPage } from '@/pages/import/ImportExportPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { TransactionsPage } from '@/pages/transactions/TransactionsPage'
+import { TrashPage } from '@/pages/trash/TrashPage'
 
 // Recharts is about a quarter of the bundle and only Stats uses it.
 const StatsPage = lazy(() => import('@/pages/stats/StatsPage').then((m) => ({ default: m.StatsPage })))
@@ -71,6 +72,7 @@ export default function App() {
                     <Route path="/recurring" element={<RecurringPage />} />
                     <Route path="/categories" element={<CategoriesPage />} />
                     <Route path="/import" element={<ImportExportPage />} />
+                    <Route path="/trash" element={<TrashPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                   </Route>
                 </Route>
