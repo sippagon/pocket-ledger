@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useIsMobile } from '@/hooks/use-mobile'
 import type { Account } from '@/lib/api/accounts'
 import type { Category } from '@/lib/api/categories'
 import {
@@ -99,9 +100,12 @@ export function TransactionSheet({ request, onClose, ...lookups }: { request: Sh
     if (!addAnother) onClose()
   }
 
+  // Phone: a bottom sheet over most of the screen; wider screens: the 440 px side panel (§9.4 S3).
+  const phone = useIsMobile()
   return (
     <Sheet open={!!request} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-[440px] gap-0 data-[side=right]:sm:max-w-[440px]">
+      <SheetContent side={phone ? 'bottom' : 'right'}
+        className="gap-0 data-[side=bottom]:h-[92dvh] data-[side=bottom]:rounded-t-2xl data-[side=right]:w-[440px] data-[side=right]:sm:max-w-[440px]">
         {request && (
           <TransactionForm key={request.transaction?.id ?? request.rule?.id ?? 'new'} request={request}
             saving={(save.isPending && !!request.transaction) || saveRule.isPending} onSubmit={submit} onCancel={onClose}
@@ -185,14 +189,14 @@ function TransactionForm({ request, saving, onSubmit, onSaveTemplate, onCancel, 
 
   return (
     <form onSubmit={submit} onKeyDown={onKeyDown} className="flex h-full min-h-0 flex-col">
-      <SheetHeader className="gap-1 px-6 pt-5 pb-4">
+      <SheetHeader className="gap-1 px-4 pt-5 pb-4 md:px-6">
         <SheetTitle className="text-[17px]">
           {editing ? ui.transactionForm.editTitle : rule ? ui.transactionForm.editRuleTitle : repeats ? ui.transactionForm.newRuleTitle : ui.transactionForm.newTitle}
         </SheetTitle>
         <SheetDescription>{editing ? ui.transactionForm.editHint : repeats ? ui.transactionForm.ruleHint : ui.transactionForm.newHint}</SheetDescription>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-6 pb-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-auto px-4 pb-5 md:px-6">
         {!editing && !rule && <TemplateChips onPick={(t) => set(fieldsOf(t))} />}
 
         <ToggleGroup type="single" value={form.type} onValueChange={changeType} aria-label={ui.transactions.type} spacing={1}
@@ -308,14 +312,15 @@ function TransactionForm({ request, saving, onSubmit, onSaveTemplate, onCancel, 
         )}
       </div>
 
-      <SheetFooter className="flex-row items-center gap-2 border-t px-6 py-4">
+      {/* Phone: Save and Save & add another share the row as large buttons; the sheet's ✕ cancels. */}
+      <SheetFooter className="flex-row items-center gap-2 border-t px-4 py-4 max-md:pb-6 md:px-6 max-md:[&>button]:h-12 max-md:[&>button]:flex-1">
         <Button type="submit" disabled={!valid || saving}>
-          {ui.common.save} <kbd className="rounded border border-current px-1 text-[11px] opacity-70">Ctrl ↵</kbd>
+          {ui.common.save} <kbd className="rounded border border-current px-1 text-[11px] opacity-70 max-md:hidden">Ctrl ↵</kbd>
         </Button>
         {!editing && !repeats && (
           <Button type="submit" name="another" variant="outline" disabled={!valid}>{ui.transactionForm.saveAndAdd}</Button>
         )}
-        <Button type="button" variant="ghost" className="ml-auto text-muted-foreground" onClick={onCancel}>{ui.common.cancel}</Button>
+        <Button type="button" variant="ghost" className="ml-auto text-muted-foreground max-md:hidden" onClick={onCancel}>{ui.common.cancel}</Button>
       </SheetFooter>
     </form>
   )

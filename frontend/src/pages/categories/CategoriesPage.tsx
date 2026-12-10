@@ -8,7 +8,7 @@ import { GripVerticalIcon, MoreHorizontalIcon, PlusIcon, SearchIcon } from 'luci
 import { toast } from 'sonner'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,7 +28,8 @@ import { CategoryDialog } from './CategoryDialog'
 import { MergeDialog } from './MergeDialog'
 import { ui } from '@/lib/i18n'
 
-const COLUMNS = 'grid grid-cols-[24px_minmax(0,1fr)_120px_140px_100px_32px] items-center gap-3'
+/** Phone: grip · name · this month · menu; the count and status columns hide (archived rows are dimmed). */
+const COLUMNS = 'grid grid-cols-[24px_minmax(0,1fr)_auto_32px] items-center gap-3 md:grid-cols-[24px_minmax(0,1fr)_120px_140px_100px_32px]'
 
 type Actions = {
   onEdit: (c: Category) => void
@@ -46,7 +47,7 @@ function CategoryRow({ category: c, draggable, actions }: { category: Category; 
       className={cn(COLUMNS, 'border-t bg-card px-4 py-2', c.isArchived && 'opacity-60', isDragging && 'relative z-10 shadow-md')}>
       <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} disabled={!draggable}
         aria-label={ui.categories.reorder(c.name)}
-        className="flex size-6 cursor-grab items-center justify-center rounded text-muted-foreground disabled:cursor-default disabled:opacity-30">
+        className="flex size-6 cursor-grab touch-none items-center justify-center rounded text-muted-foreground disabled:cursor-default disabled:opacity-30">
         <GripVerticalIcon className="size-4" aria-hidden />
       </button>
       <span className="flex min-w-0 items-center gap-2.5">
@@ -54,9 +55,9 @@ function CategoryRow({ category: c, draggable, actions }: { category: Category; 
         <span className="truncate text-sm font-medium">{c.name}</span>
         {c.isSystem && <Badge variant="outline" className="text-muted-foreground">{ui.categories.system}</Badge>}
       </span>
-      <span className="text-right text-sm tabular-nums">{c.transactionCount}</span>
+      <span className="text-right text-sm tabular-nums max-md:hidden">{c.transactionCount}</span>
       <span className="text-right text-sm tabular-nums">{formatMoney(c.periodTotal)}</span>
-      <Badge variant={c.isArchived ? 'secondary' : 'outline'} className={cn(!c.isArchived && 'border-transparent')}>
+      <Badge variant={c.isArchived ? 'secondary' : 'outline'} className={cn('max-md:hidden', !c.isArchived && 'border-transparent')}>
         {c.isArchived ? ui.categories.archived : ui.categories.active}
       </Badge>
       <DropdownMenu>
@@ -126,11 +127,11 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader title={ui.categories.title}>
-        <Badge variant="secondary" className="mr-auto text-muted-foreground">{ui.nav.masterData}</Badge>
+        <Badge variant="secondary" className="mr-auto text-muted-foreground max-md:hidden">{ui.nav.masterData}</Badge>
         <Button onClick={() => setEditing('new')}><PlusIcon /> {ui.categories.add}</Button>
       </PageHeader>
 
-      <main className="flex w-full flex-col gap-4 p-6">
+      <PageBody>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs value={kind} onValueChange={(k) => setKind(k as CategoryKind)}>
             <TabsList>
@@ -138,8 +139,8 @@ export function CategoriesPage() {
               <TabsTrigger value="Income">{ui.common.types.Income} · {activeCount('Income')}</TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="flex items-center gap-3">
-            <div className="relative w-56">
+          <div className="flex flex-wrap items-center gap-3 max-md:w-full">
+            <div className="relative w-full md:w-56">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={ui.categories.filterPlaceholder}
                 aria-label={ui.categories.filter} className="pl-9" />
@@ -150,7 +151,7 @@ export function CategoriesPage() {
         </div>
 
         <div className="overflow-hidden rounded-xl border bg-card">
-          <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground')}>
+          <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground max-md:hidden')}>
             <span /><span>{ui.categories.columns.category}</span><span className="text-right">{ui.categories.columns.transactions}</span>
             <span className="text-right">{ui.categories.columns.thisMonth}</span><span>{ui.categories.columns.status}</span><span />
           </div>
@@ -167,14 +168,14 @@ export function CategoriesPage() {
             <p className="border-t px-4 py-8 text-center text-sm text-muted-foreground">{ui.categories.noMatch}</p>
           )}
 
-          <div className="flex justify-between border-t px-4 py-2.5 text-[13px] text-muted-foreground">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t px-4 py-2.5 text-[13px] text-muted-foreground">
             <span>
               {ui.categories.footer(rows.length, ofKind.length, ofKind.filter((c) => c.isSystem).length, ofKind.filter((c) => c.isArchived).length)}
             </span>
             <span>{ui.categories.dragHint}</span>
           </div>
         </div>
-      </main>
+      </PageBody>
 
       {editing && (
         <CategoryDialog key={editing === 'new' ? 'new' : editing.id} open defaultKind={kind}

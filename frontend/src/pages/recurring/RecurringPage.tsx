@@ -3,7 +3,7 @@ import { InfoIcon, MoreHorizontalIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -21,7 +21,8 @@ import { cn } from '@/lib/utils'
 import { TransferIcon } from '@/pages/transactions/DailyList'
 import { TransactionSheet, type SheetRequest } from '@/pages/transactions/TransactionSheet'
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_150px_130px_32px] gap-4'
+/** Phone: what · amount · menu, with schedule and next date on a line below. */
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_auto_32px] gap-x-4 gap-y-1 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_150px_130px_32px]'
 
 const scheduleText = (r: RecurringRule) => [
   ui.recurring.schedule(r.interval, ui.recurring.units[r.frequency](r.interval)),
@@ -46,7 +47,7 @@ export function RecurringPage() {
         <Button onClick={() => setSheet({ repeat: 'Monthly' })}><PlusIcon /> {ui.recurring.add}</Button>
       </PageHeader>
 
-      <main className="flex w-full flex-col gap-5 p-6">
+      <PageBody>
         {isPending ? <Skeleton className="h-40 w-full rounded-xl" /> : !rules?.length ? (
           <Card className="items-center gap-3 py-12 text-center">
             <p className="max-w-md text-sm text-muted-foreground">{ui.recurring.empty}</p>
@@ -54,7 +55,7 @@ export function RecurringPage() {
           </Card>
         ) : (
           <div className="overflow-hidden rounded-xl border bg-card">
-            <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground')}>
+            <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground max-md:hidden')}>
               <span>{ui.recurring.columns.what}</span><span>{ui.recurring.columns.schedule}</span>
               <span>{ui.recurring.columns.next}</span><span className="text-right">{ui.recurring.columns.amount}</span><span />
             </div>
@@ -78,8 +79,8 @@ export function RecurringPage() {
                       <span className="truncate text-[13px] text-muted-foreground">{[r.type === 'Transfer' ? null : account?.name, r.note].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>
-                  <span className="text-[13px] text-muted-foreground">{scheduleText(r)}</span>
-                  <span className="text-[13px] tabular-nums">
+                  <span className="text-[13px] text-muted-foreground max-md:order-last max-md:col-span-2 max-md:pl-11">{scheduleText(r)}</span>
+                  <span className="text-[13px] tabular-nums max-md:order-last max-md:justify-self-end">
                     {!r.nextDate ? <Badge variant="secondary">{ui.recurring.ended}</Badge>
                       : paused ? <span className="text-warning">{ui.recurring.paused}</span> : shortDate(r.nextDate)}
                   </span>
@@ -106,7 +107,7 @@ export function RecurringPage() {
           <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{ui.recurring.hint}</span>
         </div>
-      </main>
+      </PageBody>
 
       <TransactionSheet request={sheet} onClose={() => setSheet(null)} accounts={accounts} categories={categories} />
 

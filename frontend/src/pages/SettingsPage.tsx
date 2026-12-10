@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { LogOutIcon, RotateCcwIcon } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { CopyButton } from '@/components/CopyButton'
 import { UserIdentity } from '@/components/UserIdentity'
 import {
@@ -41,7 +41,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={ui.settings.title} />
-      <main className="grid w-full items-start gap-5 p-6 lg:grid-cols-2">
+      <PageBody className="grid items-start lg:grid-cols-2">
         <div className="flex flex-col gap-5">
           <Card>
             <form onSubmit={save} className="flex flex-col gap-6">
@@ -138,7 +138,7 @@ export function SettingsPage() {
 
           <ResetCard />
         </div>
-      </main>
+      </PageBody>
     </>
   )
 }

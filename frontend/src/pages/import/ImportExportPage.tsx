@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FileSpreadsheetIcon, FileTextIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { DateField } from '@/components/DateField'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { apiDownload } from '@/lib/api/client'
@@ -41,7 +41,7 @@ export function ImportExportPage() {
   return (
     <>
       <PageHeader title={ui.importExport.title} />
-      <main className="grid w-full grid-cols-2 items-start gap-5 p-6">
+      <PageBody className="grid items-start lg:grid-cols-2">
         <ImportWizard />
 
         <Card>
@@ -74,7 +74,7 @@ export function ImportExportPage() {
         </Card>
 
         <ImportHistory />
-      </main>
+      </PageBody>
     </>
   )
 }

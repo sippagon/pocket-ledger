@@ -35,7 +35,7 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-7 overflow-hidden rounded-xl border bg-card" role="grid" aria-label={ui.transactions.calendar}>
         {[...WEEKDAYS.slice(first), ...WEEKDAYS.slice(0, first)].map((w) => (
-          <div key={w} role="columnheader" className="border-b bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">{w}</div>
+          <div key={w} role="columnheader" className="border-b bg-muted px-1 py-2 text-center text-xs font-medium text-muted-foreground md:px-3 md:text-left">{w}</div>
         ))}
         {Array.from({ length: blanks }, (_, i) => <div key={`blank-${i}`} className="border-b border-l first:border-l-0" />)}
         {dates.map((date, i) => {
@@ -44,7 +44,7 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
           return (
             <button key={date} type="button" role="gridcell" aria-selected={date === selected} onClick={() => setSelected(date)}
               aria-label={`${label.toLocaleDateString(ui.locale, { weekday: 'long', day: 'numeric', month: 'long' })}${totals ? `, ${ui.common.transactions(totals.rows.length)}` : ''}`}
-              className={cn('flex min-h-[84px] flex-col items-start gap-1 border-b border-l p-2 text-left hover:bg-muted/60',
+              className={cn('flex min-h-14 flex-col items-start gap-1 border-b border-l p-1.5 text-left hover:bg-muted/60 md:min-h-[84px] md:p-2',
                 (blanks + i) % 7 === 0 && 'border-l-0',
                 date === selected && 'bg-muted',
                 date === today && 'outline-2 -outline-offset-2 outline-foreground')}>
@@ -54,8 +54,15 @@ export function CalendarView({ period, rows, today, weekStart, actions, ...looku
                   <span className="ml-1 text-xs font-normal text-muted-foreground">{label.toLocaleDateString(ui.locale, { month: 'short' })}</span>
                 )}
               </span>
-              {totals && totals.incomeCount > 0 && <span className="text-xs text-income tabular-nums">{formatMoney(totals.income, { signed: true })}</span>}
-              {totals && totals.expenseCount > 0 && <span className="text-xs text-expense tabular-nums">{formatMoney(totals.expense.neg())}</span>}
+              {totals && totals.incomeCount > 0 && <span className="text-xs text-income tabular-nums max-md:hidden">{formatMoney(totals.income, { signed: true })}</span>}
+              {totals && totals.expenseCount > 0 && <span className="text-xs text-expense tabular-nums max-md:hidden">{formatMoney(totals.expense.neg())}</span>}
+              {/* Phone: amounts don't fit a seventh of the width; dots show the day has income or expense. */}
+              {totals && (
+                <span className="flex gap-1 md:hidden" aria-hidden>
+                  {totals.incomeCount > 0 && <span className="size-1.5 rounded-full bg-income" />}
+                  {totals.expenseCount > 0 && <span className="size-1.5 rounded-full bg-expense" />}
+                </span>
+              )}
             </button>
           )
         })}

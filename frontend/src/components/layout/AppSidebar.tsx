@@ -35,6 +35,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { useMe } from '@/lib/api/me'
 import { signOut } from '@/lib/auth/msal'
@@ -128,13 +129,16 @@ function ProfileMenu() {
 export function AppSidebar() {
   const { data: me } = useMe()
   const { pathname } = useLocation()
+  // On a phone the sidebar is a drawer: picking a page closes it.
+  const { setOpenMobile } = useSidebar()
+  const close = () => setOpenMobile(false)
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link to="/">
+              <Link to="/" onClick={close}>
                 <BrandMark subtitle={ui.nav.brandSubtitle(me?.settings.baseCurrency ?? 'THB')} />
               </Link>
             </SidebarMenuButton>
@@ -151,7 +155,7 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                      <Link to={item.to} aria-current={active ? 'page' : undefined}>
+                      <Link to={item.to} aria-current={active ? 'page' : undefined} onClick={close}>
                         <item.icon aria-hidden />
                         <span>{item.label}</span>
                       </Link>

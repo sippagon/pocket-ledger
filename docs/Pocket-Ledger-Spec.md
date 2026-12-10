@@ -2,7 +2,7 @@
 
 > **Working name:** Pocket Ledger (rename freely)
 > **Owner:** you (single user)
-> **Status:** v0.4.2 — 2026-12-10. MVP and most of v1.1 are built; README Status lists what is left (implementers: start with §15)
+> **Status:** v0.4.3 — 2026-12-10. MVP and most of v1.1 are built; README Status lists what is left (implementers: start with §15)
 > **Inspiration:** Realbyte *Money Manager* (the app currently used for expense tracking)
 > **Stack:** Vite + React + TypeScript · shadcn/ui · MSAL (Microsoft Entra ID) · .NET 10 (ASP.NET Core, same as worklog) · Azure Free Tier
 > **Auth/infra reference:** [sippagon/worklog](https://github.com/sippagon/worklog)
@@ -12,6 +12,7 @@
 
 | Version | Changes |
 |---|---|
+| v0.4.3 | **M9 phone layout** (§3.2, §9): below 768 px the sidebar is a drawer (closes on pick), the page header wraps, the Add button floats at the bottom right, and the add/edit form opens as a bottom sheet (92% of the screen) with large Save buttons. List rows fold: secondary columns hide or move to a second line, header rows hide; summary cards shrink to one strip; the calendar shows dots instead of amounts; Stats and the import wizard stack. Dialogs stay centered (they already fit a phone) rather than becoming bottom sheets. **Installable**: web manifest, home-screen icons and theme colors; no service worker or offline add queue (not needed so far). Boards: "Phone layout (M9)" row in the design canvas. |
 | v0.4.2 | **Trash page** (S9, `/trash`, `GET /transactions/trash`): deleted transactions, last deleted first, with when each goes for good and **Restore**. A fee deleted with its transfer is listed on the transfer and restored with it. Restore answers 409 instead of making a clash: a fee whose transfer is in Trash or already has a fee, or an imported row whose file row was imported again. API timestamps (`…AtUtc`) carry the UTC "Z". `GET /me` returns `trashDays` (the retention), so the page's countdown matches the purge. |
 | v0.4.1 | M10 (§3.2): **filters** gain a date range across months and an amount range (a Filters popover, applied when it closes; a range replaces the month and shows the Daily view; lists cap at 1,000 rows with a notice); saved filters are deferred. **Trends**: `GET /summary/categories?year&month&months&kind` returns per-category totals per period (MonthStartDay rule); Stats shows the last 6 or 12 periods stacked by category (top 7 plus Other), one category alone with its average. **Credit-card cycles** are dropped for now (the owner doesn't log statements). **Portal SSO, this app's side**: `?login_hint=` triggers `loginRedirect({ prompt: 'none' })` at startup, falling back to the sign-in page; `VITE_PORTAL_URL` adds a Portal link. The portal itself and split app registrations remain. Budgets and Settings use the full page width. Review fixes: a recurring rule starts at most a year back; reconcile takes 2 decimals below 10¹²; `/me` never fails on its housekeeping (logged, retried next load); import undo keeps created accounts and categories that a template or rule uses; after a cache restore, lists refetch once `/me` has run. |
 | v0.4 | v1.1 M6–M8 (§3.2, §15): **templates** prefill the add panel (chips; "Save as template"), not one-click adds. **Reconcile** (`POST /accounts/{id}/reconcile`) posts a Balance Adjustment for the difference from today's balance. **Recurring rules** (`/recurring`) are made from the add panel's Repeat field; due dates up to today become ordinary transactions on each `GET /me` and after a rule is saved, through the transaction create path (same rules, fees), with ids derived from rule and date so a date is never made twice; at most 100 per load; a rule pauses while its account or category is archived; edits apply after the last date made; deleting a rule keeps its transactions. **Budgets** (`/budgets`, replaced as a set): one amount per expense category plus a total, the same every month period; amber from 80%, red over; "Split total" shares the total by percent, rounded to whole baht. Accounts and categories used by a template or rule can't be deleted; merge moves them; reset deletes them. Settings shows its cards in two columns. |
@@ -168,7 +169,7 @@ Tags (e.g. `#japan-trip-2027`) · multi-currency accounts · receipt photos (Azu
 | **Accessibility** | Keyboard navigable, visible focus, 4.5:1 contrast, labels on icon buttons (shadcn/Radix gives most of this for free). Amounts never rely on color alone |
 | **i18n** | English UI in MVP; strings in a resource file so Thai can be added. Dates/amounts formatted with `Intl` |
 | **Timezone** | Store `TxnDate` (`DATE`) + `TxnTime` (`TIME`) as local Asia/Bangkok time, plus `CreatedAtUtc` |
-| **Browsers** | Latest Chrome, Edge, Safari. Desktop ≥ 1280 px in MVP; responsive in v1.1 |
+| **Browsers** | Latest Chrome, Edge, Safari. Desktop ≥ 1280 px in MVP; phone layout below 768 px since v1.1 (M9) |
 
 ---
 
@@ -662,7 +663,7 @@ The owner's **"Pocket Ledger UI"** Design artifact shows the screens (desktop, l
 | S7 | Import wizard | Stepper, RadioGroup (mode), Table (mapping), Alert |
 | S8 | Settings | Form |
 
-Responsive layouts (phone drawer, bottom sheet) are planned for v1.1. MVP targets ≥ 1280 px but must not break below it (content may scroll horizontally).
+Phone layout (M9, below 768 px): sidebar as a drawer, floating Add button, add/edit form as a bottom sheet, list rows folded to two lines, touch targets 44 px for the main controls. Between 768 px and 1280 px the desktop layout applies and must not break.
 
 ### 9.4 Screen specs
 
@@ -821,7 +822,7 @@ v1.1 (§3.2), same loop per milestone:
 | **M6 Templates & reconcile** ✓ | Templates prefill the add panel; reconcile posts a Balance Adjustment |
 | **M7 Recurring** ✓ | Rules from the add panel's Repeat field; due dates generated on app load; Recurring page |
 | **M8 Budgets** ✓ | Per-category and total monthly budgets with progress; split the total by percent |
-| **M9 Phone & PWA** | Drawer sidebar, bottom-sheet add form, installable; offline add queue only if needed |
+| **M9 Phone & PWA** ✓ | Drawer sidebar, bottom-sheet add form, installable; offline add queue only if needed (not built) |
 | **M10 Filters & trends** ✓ | Date-range and amount filters; 6/12-month category trends. Saved filters and card cycles deferred |
 | **Portal SSO** | This app's side ✓ (`login_hint`, Portal link). Left: split app registrations, build the portal |
 
