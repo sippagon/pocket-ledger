@@ -10,7 +10,7 @@ React + Vite SPA in `frontend/`, Azure free tier (`infra/`).
   in the spec changelog in the same commit.
 - `docs/DEVELOPMENT.md` holds setup, run and test commands, migrations, and the code **Conventions**.
   Read Conventions before any code change; check Troubleshooting when a build, test or page fails oddly.
-- `docs/design/*.dc.html` are the UI boards; match their layout and spacing when building a screen.
+- Spec §9 and Appendix A hold the UI design; new screens follow the existing pages' layout and spacing.
 - `README.md` Status shows which milestone is next.
 
 ## How the owner works

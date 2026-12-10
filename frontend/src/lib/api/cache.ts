@@ -3,7 +3,7 @@ import { defaultShouldDehydrateQuery, type Query } from '@tanstack/react-query'
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
 
 /**
- * §10: the last data the app showed is kept in localStorage, so the next visit draws the ledger at once while a cold
+ * §7.4: the last data the app showed is kept in localStorage, so the next visit draws the ledger at once while a cold
  * App Service and database wake up; every query still refetches in the background. The cache belongs to one
  * account and one build: signing out, an Access denied answer, another account or a new deploy drops it.
  */
