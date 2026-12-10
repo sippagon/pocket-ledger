@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using PocketLedger.Api.Auth;
 using PocketLedger.Api.Infrastructure;
+using PocketLedger.Api.Mcp;
 using PocketLedger.Core;
 using PocketLedger.Domain;
 using PocketLedger.Infrastructure;
@@ -24,6 +25,7 @@ builder.Services.AddScoped<PocketLedger.Core.Import.ImportService>();
 builder.Services.AddScoped<TemplateService>();
 builder.Services.AddScoped<RecurringService>();
 builder.Services.AddScoped<BudgetService>();
+builder.Services.AddScoped<NameLookup>();
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
@@ -35,6 +37,7 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<RuleExceptionHandler>();
 builder.Services.AddOpenApi();
+builder.Services.AddPocketLedgerMcp(builder.Configuration);
 
 const string CorsPolicy = "Frontend";
 var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"];
@@ -54,6 +57,7 @@ app.UseCors(CorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapPocketLedgerMcp();
 
 // Anonymous and DB-free: the SPA pings it at boot to wake a cold App Service while sign-in runs.
 app.MapGet("/api/health", () => Results.Ok()).AllowAnonymous();

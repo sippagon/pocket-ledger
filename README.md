@@ -180,7 +180,7 @@ M5 Money Manager import and CSV/XLSX export · phase 1 finish: Trash purge, save
 UI text in one resource file. The phase 1 MVP (spec §3.1) is complete · v1.1 M6 templates and reconcile ·
 M7 recurring transactions · M8 budgets · M10 date and amount filters, category trends · portal single
 sign-on (this app's side: `?login_hint=` and an optional Portal link) · Trash page · M9 phone layout and
-installable app.
+installable app · MCP connector for Claude (`/mcp`, off by default; sign-in on Azure still to be proven).
 
 **Next:** saved filters · the portal itself (separate repo) after giving Pocket Ledger its own app registration. Credit-card cycles are dropped
 for now.

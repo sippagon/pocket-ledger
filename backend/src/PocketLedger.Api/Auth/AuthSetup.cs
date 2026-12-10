@@ -17,6 +17,10 @@ public static class AuthSetup
     public static string? GetObjectId(this ClaimsPrincipal user) =>
         user.FindFirstValue(ObjectIdClaim) ?? user.FindFirstValue(ObjectIdClaimLong);
 
+    /// <summary>The issuer tokens carry, which is also what MCP clients are told to sign in at.</summary>
+    public static string ResolveIssuer(string authority) =>
+        authority.Contains("/consumers", StringComparison.OrdinalIgnoreCase) ? ConsumersIssuer : authority;
+
     public static IServiceCollection AddPocketLedgerAuth(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(AuthOptions.Section);
@@ -28,9 +32,7 @@ public static class AuthSetup
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
-                options.Authority = auth.Authority.Contains("/consumers", StringComparison.OrdinalIgnoreCase)
-                    ? ConsumersIssuer
-                    : auth.Authority;
+                options.Authority = ResolveIssuer(auth.Authority);
                 options.TokenValidationParameters.ValidAudiences = [auth.Audience, auth.ClientId];
                 options.MapInboundClaims = false;
             });
