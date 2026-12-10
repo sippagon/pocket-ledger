@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { InfoIcon, RotateCcwIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,7 +17,8 @@ import { TransactionIcon } from '@/pages/transactions/DailyList'
 import { transactionLabel } from '@/pages/transactions/label'
 import { daysLeft } from './trash'
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1.5fr)_120px_minmax(0,1fr)_130px_110px] gap-4'
+/** Phone: what · amount · restore, with the dates on a line below. */
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-1 md:grid-cols-[minmax(0,1.5fr)_120px_minmax(0,1fr)_130px_110px]'
 
 /** §4 Trash: deleted transactions for 30 days, each with Restore. */
 export function TrashPage() {
@@ -34,14 +35,14 @@ export function TrashPage() {
     <>
       <PageHeader title={ui.trash.title} />
 
-      <main className="flex w-full flex-col gap-5 p-6">
+      <PageBody>
         {isPending ? <Skeleton className="h-40 w-full rounded-xl" /> : !rows?.length ? (
           <Card className="items-center py-12 text-center">
             <p className="max-w-md text-sm text-muted-foreground">{ui.trash.empty}</p>
           </Card>
         ) : (
           <div className="overflow-hidden rounded-xl border bg-card">
-            <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground')}>
+            <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground max-md:hidden')}>
               <span>{ui.trash.columns.what}</span><span>{ui.trash.columns.date}</span>
               <span>{ui.trash.columns.deleted}</span><span className="text-right">{ui.trash.columns.amount}</span><span />
             </div>
@@ -59,8 +60,8 @@ export function TrashPage() {
                       <span className="truncate text-[13px] text-muted-foreground">{detail.filter(Boolean).join(' · ')}</span>
                     </span>
                   </span>
-                  <span className="text-[13px] tabular-nums">{shortDate(t.date)}</span>
-                  <span className="flex min-w-0 flex-col text-[13px]">
+                  <span className="text-[13px] tabular-nums max-md:hidden">{shortDate(t.date)}</span>
+                  <span className="flex min-w-0 flex-col text-[13px] max-md:order-last max-md:col-span-3 max-md:flex-row max-md:gap-2 max-md:pl-11">
                     <span className="tabular-nums">{shortDateTime(deletedAtUtc)}</span>
                     <span className="truncate text-muted-foreground">{ui.trash.goesIn(daysLeft(deletedAtUtc, trashDays, now))}</span>
                   </span>
@@ -80,7 +81,7 @@ export function TrashPage() {
           <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{ui.trash.hint(trashDays)}</span>
         </div>
-      </main>
+      </PageBody>
     </>
   )
 }

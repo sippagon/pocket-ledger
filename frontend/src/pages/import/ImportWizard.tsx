@@ -51,7 +51,7 @@ export function ImportWizard() {
   }
 
   return (
-    <Card className="col-span-2">
+    <Card className="lg:col-span-2">
       <CardHeader>
         <CardTitle>{ui.import.title}</CardTitle>
         <CardDescription>{ui.import.hint}</CardDescription>
@@ -169,7 +169,7 @@ function MapStep({ preview, accounts, categories, onAccounts, onCategories, onBa
           </Alert>
         )}
 
-        <div className="grid grid-cols-2 items-start gap-5">
+        <div className="grid items-start gap-5 md:grid-cols-2">
           <MappingTable title={ui.import.accounts} rows={preview.accounts.map((a, i) => {
             const d = accounts[i]
             return {
@@ -272,7 +272,7 @@ function ReviewStep({ preview, accounts, categories, onBack, onDone }: {
   return (
     <>
       <CardContent className="grid gap-5">
-        <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label={ui.import.modeLabel}>
+        <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={ui.import.modeLabel}>
           {MODES.map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
               className={cn('flex flex-col gap-1 rounded-lg border p-3 text-left', mode === m && 'border-2 border-foreground')}>
@@ -282,7 +282,7 @@ function ReviewStep({ preview, accounts, categories, onBack, onDone }: {
           ))}
         </div>
 
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label={ui.import.statNew} value={plan?.new} />
           <Stat label={ui.import.statAlready} value={plan?.alreadyImported} />
           <Stat label={ui.import.statDuplicates} value={plan?.possibleDuplicates.length} />

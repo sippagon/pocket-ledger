@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bar, BarChart, Cell, LabelList, Pie, PieChart, XAxis, YAxis, type PieLabelRenderProps } from 'recharts'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { MonthStepper } from '@/components/MonthStepper'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { Card } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -91,12 +91,12 @@ export function StatsPage() {
         <MonthStepper label={periodLabel(period)} onPrevious={() => shift(-1)} onNext={() => shift(1)} />
       </PageHeader>
 
-      <main className="flex w-full flex-col gap-5 p-6">
+      <PageBody>
         <YearTrend period={period} onPick={(month) => goTo(periodOf(period.year, month, startDay))} />
 
-        {/* The month by category: chart and table side by side at one height; the table scrolls. */}
-        <div className="grid h-[460px] grid-cols-2 gap-5">
-          <Card className="min-h-0 gap-3 p-5">
+        {/* The month by category: chart and table side by side at one height; the table scrolls. Below lg they stack. */}
+        <div className="grid gap-4 md:gap-5 lg:h-[460px] lg:grid-cols-2">
+          <Card className="min-h-0 gap-3 p-4 max-lg:h-[420px] md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs value={kind} onValueChange={(k) => setKind(k as CategoryKind)}>
                 <TabsList>
@@ -152,7 +152,7 @@ export function StatsPage() {
             </div>
           </Card>
 
-          <Card className="min-h-0 gap-0 overflow-hidden py-0">
+          <Card className="min-h-0 gap-0 overflow-hidden py-0 max-lg:max-h-[460px]">
             {/* A plain <table> (not the shadcn wrapper) so the header can stick while the rows scroll. */}
             <div className="min-h-0 flex-1 overflow-y-auto">
               <table className="w-full text-sm tabular-nums">
@@ -161,7 +161,7 @@ export function StatsPage() {
                     <TableHead className="pl-4">{ui.stats.category}</TableHead>
                     <TableHead className="text-right">{ui.stats.share}</TableHead>
                     <TableHead className="text-right">{ui.stats.amount}</TableHead>
-                    <TableHead className="pr-4 text-right">{ui.stats.count}</TableHead>
+                    <TableHead className="pr-4 text-right max-md:hidden">{ui.stats.count}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -182,7 +182,7 @@ export function StatsPage() {
                       </TableCell>
                       <TableCell className="text-right">{c.share.toFixed(1)}%</TableCell>
                       <TableCell className="text-right font-medium">{formatMoney(c.total)}</TableCell>
-                      <TableCell className="pr-4 text-right text-muted-foreground">{c.count}</TableCell>
+                      <TableCell className="pr-4 text-right text-muted-foreground max-md:hidden">{c.count}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -195,7 +195,7 @@ export function StatsPage() {
         </div>
 
         <CategoryTrend period={period} kind={kind} categories={categoryById} onPick={(year, month) => goTo(periodOf(year, month, startDay))} />
-      </main>
+      </PageBody>
     </>
   )
 }

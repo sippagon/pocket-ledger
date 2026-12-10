@@ -3,7 +3,7 @@ import Decimal from 'decimal.js'
 import { toast } from 'sonner'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { MonthStepper } from '@/components/MonthStepper'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -23,7 +23,8 @@ import { SplitDialog } from './SplitDialog'
 /** Share of the budget at which a row turns amber. */
 const WARN_AT = 80
 const TOTAL = 'total'
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_120px_130px] gap-4'
+/** Phone: name · spent · budget, with the progress bar on its own line below. */
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_auto_104px] gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_120px_130px]'
 
 /** §3.2 budgets: one monthly amount per expense category plus a total, the same every month, against the selected month. */
 export function BudgetsPage() {
@@ -38,13 +39,13 @@ export function BudgetsPage() {
       <PageHeader title={ui.budgets.title}>
         <MonthStepper label={periodLabel(period)} onPrevious={() => shift(-1)} onNext={() => shift(1)} />
       </PageHeader>
-      <main className="flex w-full flex-col gap-5 p-6">
+      <PageBody>
         {!budgets || !categories || isPending
           ? <Skeleton className="h-64 w-full rounded-xl" />
           // Keyed by the saved set, so the inputs start over from what the server has after each save.
           : <BudgetTable key={JSON.stringify(budgets)} budgets={budgets} categories={categories}
             spent={categoryTotals(transactions ?? [], 'Expense')} />}
-      </main>
+      </PageBody>
     </>
   )
 }
@@ -84,7 +85,7 @@ function BudgetTable({ budgets, categories, spent }: {
       </Card>
 
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground')}>
+        <div className={cn(COLUMNS, 'px-4 py-2.5 text-[13px] text-muted-foreground max-md:hidden')}>
           <span>{ui.budgets.columns.category}</span><span>{ui.budgets.columns.progress}</span>
           <span className="text-right">{ui.budgets.columns.spent}</span><span className="text-right">{ui.budgets.columns.budget}</span>
         </div>
@@ -94,7 +95,7 @@ function BudgetTable({ budgets, categories, spent }: {
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] text-muted-foreground">{ui.budgets.hint}</p>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" disabled={!canSplit} title={canSplit ? undefined : ui.budgets.splitNeedsTotal}
@@ -132,7 +133,7 @@ function BudgetRow({ label, hint, icon, spent, value, onChange, strong }: {
           {hint && <span className="truncate text-xs text-muted-foreground">{hint}</span>}
         </span>
       </span>
-      <span className="flex flex-col gap-1.5">
+      <span className="flex flex-col gap-1.5 max-md:order-last max-md:col-span-3">
         {budget && used ? (
           <>
             <span className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={ui.budgets.used(label)}
@@ -148,7 +149,7 @@ function BudgetRow({ label, hint, icon, spent, value, onChange, strong }: {
       </span>
       <span className="text-right text-sm font-medium tabular-nums">{formatMoney(spent)}</span>
       <Input inputMode="decimal" placeholder="—" value={value} aria-label={ui.budgets.amountFor(label)}
-        aria-invalid={value !== '' && !budget} onChange={(e) => onChange(e.target.value)} className="ml-auto h-8 w-[120px] text-right tabular-nums" />
+        aria-invalid={value !== '' && !budget} onChange={(e) => onChange(e.target.value)} className="ml-auto h-9 w-full text-right tabular-nums md:h-8 md:w-[120px]" />
     </div>
   )
 }

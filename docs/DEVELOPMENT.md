@@ -113,6 +113,10 @@ regenerating it, which would drop local data.
   the account and the build, so a reload draws the last data while the API wakes. Sign-out and a 403
   delete it; a 403 from any query re-asks `/me`. Don't persist large or page-only queries (keys starting
   with `import` are left out).
+- **Phone layout.** One breakpoint, Tailwind `md` (768 px, the same as `useIsMobile` and the shadcn sidebar):
+  write the desktop layout with `md:` and the phone one with `max-md:`. Pages put their content in
+  `PageBody` (padding and spacing) under `PageHeader` (which wraps). Grid rows fold on a phone: hide the
+  header row, hide or `max-md:order-last max-md:col-span-N` the secondary cells. Keep tap targets 44 px.
 - **UI text** lives in `frontend/src/locales/en.ts`; components read `ui.<screen>.<text>` from
   `lib/i18n.ts`, never a literal. Sentences with numbers or names are functions there (plurals included).
   Dates and numbers use `ui.locale` with `Intl`. To add Thai, write `locales/th.ts` typed `Strings`.

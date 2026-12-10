@@ -3,7 +3,7 @@ import { PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { MonthStepper } from '@/components/MonthStepper'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { SummaryCard } from '@/components/SummaryCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -117,19 +117,23 @@ export function TransactionsPage() {
           <MonthStepper label={yearly ? String(period.year) : periodLabel(period)} unit={yearly ? 'year' : 'month'}
             onPrevious={() => shift(-1)} onNext={() => shift(1)} />
         )}
-        <Button onClick={() => setSheet({})} aria-keyshortcuts="N"><PlusIcon /> {ui.transactions.add}</Button>
+        {/* Phone: the same button floats at the bottom right as an icon (§9.4 phone layout). */}
+        <Button onClick={() => setSheet({})} aria-keyshortcuts="N"
+          className="max-md:fixed max-md:right-4 max-md:bottom-6 max-md:z-20 max-md:size-14 max-md:rounded-2xl max-md:shadow-lg max-md:[&_svg]:size-6">
+          <PlusIcon /> <span className="max-md:sr-only">{ui.transactions.add}</span>
+        </Button>
       </PageHeader>
 
-      <main className="flex w-full flex-col gap-5 p-6">
+      <PageBody className="max-md:pb-24">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={view} onValueChange={(t) => setTab(t as Tab)}>
-            <TabsList>
+          <Tabs value={view} onValueChange={(t) => setTab(t as Tab)} className="max-md:w-full">
+            <TabsList className="max-md:w-full">
               {(['daily', 'calendar', 'monthly'] as const).map((v) => (
                 <TabsTrigger key={v} value={v} disabled={!!range && v !== 'daily'}>{ui.transactions.tabs[v]}</TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-          {!yearly && <div className="flex flex-wrap items-center gap-2">
+          {!yearly && <div className="flex flex-wrap items-center gap-2 max-md:w-full">
             {category && (
               <Badge variant="secondary" className="h-9 gap-1.5 rounded-lg pr-1 text-sm font-normal">
                 {ui.transactions.categoryFilter(category.name)}
@@ -138,20 +142,20 @@ export function TransactionsPage() {
                 </Button>
               </Badge>
             )}
-            <div className="relative w-[220px]">
+            <div className="relative w-full md:w-[220px]">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input ref={searchBox} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ui.transactions.searchPlaceholder}
                 aria-label={ui.transactions.search} aria-keyshortcuts="/" className="pl-9" />
             </div>
             <Select value={type} onValueChange={(v) => setType(v as TransactionType | 'all')}>
-              <SelectTrigger aria-label={ui.transactions.type} className="w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={ui.transactions.type} className="max-md:flex-1 md:w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{ui.transactions.allTypes}</SelectItem>
                 {(['Expense', 'Income', 'Transfer'] as const).map((v) => <SelectItem key={v} value={v}>{ui.common.types[v]}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger aria-label={ui.transactions.account} className="w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={ui.transactions.account} className="max-md:flex-1 md:w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{ui.transactions.allAccounts}</SelectItem>
                 {accounts.filter((a) => !a.isArchived || a.id === accountId).map((a) => (
@@ -163,7 +167,7 @@ export function TransactionsPage() {
           </div>}
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
           <SummaryCard label={ui.common.types.Income} value={formatMoney(income)} hint={hint(sum.incomeCount)} className="text-income" />
           <SummaryCard label={ui.common.types.Expense} value={formatMoney(expense)} hint={hint(sum.expenseCount)} className="text-expense" />
           <SummaryCard label={ui.common.net} value={formatMoney(net, { signed: true })} hint={ui.transactions.netHint}
@@ -193,7 +197,7 @@ export function TransactionsPage() {
           <DailyList key={span.from} days={groupByDay(rows)} today={today} actions={actions}
             accounts={accountById} categories={categoryById} />
         )}
-      </main>
+      </PageBody>
 
       <TransactionSheet request={sheet} onClose={() => setSheet(null)} accounts={accounts} categories={categories} />
 

@@ -87,6 +87,13 @@ answers allow-listed object IDs. It runs on Azure free tiers: two App Service we
 
 Light, dark and system themes. The sidebar collapses to icons.
 
+### On a phone
+
+- Below 768 px the sidebar becomes a drawer, a floating **+** adds a transaction, and the add panel opens
+  as a bottom sheet. Lists fold to two lines per row.
+- **Installable:** "Add to Home Screen" (or the browser's Install) opens it like an app with its own icon.
+  It still needs the network (no offline queue).
+
 ## Stack
 
 | Layer | Tech |
@@ -172,10 +179,10 @@ categories · M3 transactions, balances and the daily view · M4 calendar, month
 M5 Money Manager import and CSV/XLSX export · phase 1 finish: Trash purge, saved cache for instant start,
 UI text in one resource file. The phase 1 MVP (spec §3.1) is complete · v1.1 M6 templates and reconcile ·
 M7 recurring transactions · M8 budgets · M10 date and amount filters, category trends · portal single
-sign-on (this app's side: `?login_hint=` and an optional Portal link) · Trash page.
+sign-on (this app's side: `?login_hint=` and an optional Portal link) · Trash page · M9 phone layout and
+installable app.
 
-**Next (v1.1, spec §15):** M9 phone layout and PWA (lowest priority) · later: saved filters · the portal
-itself (separate repo) after giving Pocket Ledger its own app registration. Credit-card cycles are dropped
+**Next:** saved filters · the portal itself (separate repo) after giving Pocket Ledger its own app registration. Credit-card cycles are dropped
 for now.
 
 Milestone scope is in spec §15.

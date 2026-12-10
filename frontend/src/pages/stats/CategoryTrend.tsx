@@ -39,7 +39,7 @@ export function CategoryTrend({ period, kind, categories, onPick }: {
   const avg = focused && periods ? average(periods, focused.id) : null
 
   return (
-    <Card className="gap-4 p-5">
+    <Card className="gap-4 p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[13px] text-muted-foreground">{ui.stats.trendByCategory(ui.common.types[kind], months)}</span>

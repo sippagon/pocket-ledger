@@ -3,7 +3,7 @@ import Decimal from 'decimal.js'
 import { CreditCardIcon, InfoIcon, LandmarkIcon, MoreHorizontalIcon, PlusIcon, WalletIcon, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { PageHeader } from '@/components/layout/AppShell'
+import { PageBody, PageHeader } from '@/components/layout/AppShell'
 import { SummaryCard } from '@/components/SummaryCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -49,12 +49,14 @@ function AccountRow({ account, onEdit, onReconcile, onArchive, onDelete }: RowPr
       : [formatMoney(owed), ui.accounts.owed, owed.isZero() ? '' : 'text-expense']
 
   return (
-    <div className={cn('grid grid-cols-[minmax(0,1fr)_260px_160px_32px] items-center gap-4 border-t px-4 py-3', account.isArchived && 'opacity-60')}>
+    <div className={cn('grid grid-cols-[minmax(0,1fr)_auto_32px] items-center gap-x-4 gap-y-2 border-t px-4 py-3 md:grid-cols-[minmax(0,1fr)_260px_160px_32px]',
+      account.isArchived && 'opacity-60')}>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-sm font-medium">{account.name}{account.isArchived && ui.masterData.archivedSuffix}</span>
         <span className="truncate text-xs text-muted-foreground">{meta}</span>
       </div>
-      <div className="flex flex-col gap-1.5">
+      {/* Phone: the credit usage bar goes on its own line under the row. */}
+      <div className="flex flex-col gap-1.5 max-md:order-last max-md:empty:hidden max-md:col-span-3">
         {usedPct && (
           <>
             <Progress value={Math.min(100, usedPct.toNumber())} className="h-1.5" aria-label={ui.accounts.creditUsed} />
@@ -118,12 +120,12 @@ export function AccountsPage() {
   return (
     <>
       <PageHeader title={ui.accounts.title}>
-        <span className="text-[13px] text-muted-foreground">{ui.accounts.asOfToday}</span>
+        <span className="text-[13px] text-muted-foreground max-md:hidden">{ui.accounts.asOfToday}</span>
         <Button onClick={() => setEditing('new')}><PlusIcon /> {ui.accounts.add}</Button>
       </PageHeader>
 
-      <main className="flex w-full flex-col gap-5 p-6">
-        <div className="grid grid-cols-3 gap-4">
+      <PageBody>
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
           <SummaryCard label={ui.accounts.assets} value={formatMoney(assets)} hint={ui.accounts.assetsHint} />
           <SummaryCard label={ui.accounts.liabilities} value={formatMoney(liabilities)} hint={ui.accounts.liabilitiesHint}
             className={liabilities.isZero() ? undefined : 'text-expense'} />
@@ -173,7 +175,7 @@ export function AccountsPage() {
           <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{ui.accounts.formula}</span>
         </div>
-      </main>
+      </PageBody>
 
       {reconciling && <ReconcileDialog account={reconciling} onClose={() => setReconciling(null)} />}
 
