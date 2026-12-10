@@ -65,6 +65,33 @@ Migrations are applied at API startup by the `MigrateDatabase` hosted service. A
 reached any database (yours included) is frozen: change the schema with a new migration rather than
 regenerating it, which would drop local data.
 
+## MCP connector (Claude)
+
+`/mcp` lets Claude (web, phone, desktop, Claude Code) read and log transactions with the app's rules and sign-in
+(spec §6.1; design and risks in `MCP-HANDOFF.md`). It is **off** unless `McpServer:Enabled` is true.
+
+**Turn it on (Azure, once):**
+
+1. Entra → App registrations → **New registration** "Pocket Ledger Claude connector": personal Microsoft accounts
+   only; platform **Web**, redirect URI `https://claude.ai/api/mcp/auth_callback`. Certificates & secrets → **New
+   client secret** (note the expiry). API permissions → My APIs → Pocket Ledger → `access_as_user` (delegated).
+2. API web app → Environment variables: `McpServer__Enabled` = `true`, `McpServer__ResourceUrl` =
+   `https://<api-host>/mcp`, `McpServer__Scope` = `api://<api-client-id>/access_as_user`. Saving restarts the app.
+   Re-running `infra/main.bicep` replaces the app settings: add these three again afterwards.
+3. Claude → Settings → Connectors → **Add custom connector** → `https://<api-host>/mcp`; Advanced settings: the
+   connector registration's client ID and secret → Connect, and sign in with the allow-listed account. Claude Code:
+   `claude mcp add --transport http pocket-ledger https://<api-host>/mcp`, then `/mcp` to sign in.
+
+**Check:** ask Claude to list your accounts; another Microsoft account gets 403. If sign-in fails with an
+`AADSTS…` error, see Risks in `MCP-HANDOFF.md`.
+
+**Turn it off:** `McpServer__Enabled` = `false` (restart is automatic). To cut access completely, also remove the
+connector in Claude and delete the connector registration's secret in Entra.
+
+**Locally:** add the same `McpServer` section to `appsettings.Development.json` with `ResourceUrl`
+`http://localhost:5221/mcp`, then try it with `npx @modelcontextprotocol/inspector` (sign-in needs a token, so the
+tests in `McpTests.cs` are the usual way to exercise it).
+
 ## Conventions
 
 - **Per-user data.** Every entity derives from `Entity`. `PocketLedgerDbContext` stamps `UserId` from

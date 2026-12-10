@@ -2,7 +2,7 @@
 
 > **Working name:** Pocket Ledger (rename freely)
 > **Owner:** you (single user)
-> **Status:** v0.4.3 — 2026-12-10. MVP and most of v1.1 are built; README Status lists what is left (implementers: start with §15)
+> **Status:** v0.4.4 — 2026-12-10. MVP and most of v1.1 are built; README Status lists what is left (implementers: start with §15)
 > **Inspiration:** Realbyte *Money Manager* (the app currently used for expense tracking)
 > **Stack:** Vite + React + TypeScript · shadcn/ui · MSAL (Microsoft Entra ID) · .NET 10 (ASP.NET Core, same as worklog) · Azure Free Tier
 > **Auth/infra reference:** [sippagon/worklog](https://github.com/sippagon/worklog)
@@ -12,6 +12,7 @@
 
 | Version | Changes |
 |---|---|
+| v0.4.4 | **MCP connector** (§6.1, a v2 "AI" idea pulled forward): `/mcp` inside the API, off by default, same Entra tokens and allow-list; six name-based tools; `add_transaction` refuses a near-duplicate unless asked. |
 | v0.4.3 | **M9 phone layout** (§3.2, §9): below 768 px the sidebar is a drawer (closes on pick), the page header wraps, the Add button floats at the bottom right, and the add/edit form opens as a bottom sheet (92% of the screen) with large Save buttons. List rows fold: secondary columns hide or move to a second line, header rows hide; summary cards shrink to one strip; the calendar shows dots instead of amounts; Stats and the import wizard stack. Dialogs stay centered (they already fit a phone) rather than becoming bottom sheets. **Installable**: web manifest, home-screen icons and theme colors; no service worker or offline add queue (not needed so far). Boards: "Phone layout (M9)" row in the design canvas. |
 | v0.4.2 | **Trash page** (S9, `/trash`, `GET /transactions/trash`): deleted transactions, last deleted first, with when each goes for good and **Restore**. A fee deleted with its transfer is listed on the transfer and restored with it. Restore answers 409 instead of making a clash: a fee whose transfer is in Trash or already has a fee, or an imported row whose file row was imported again. API timestamps (`…AtUtc`) carry the UTC "Z". `GET /me` returns `trashDays` (the retention), so the page's countdown matches the purge. |
 | v0.4.1 | M10 (§3.2): **filters** gain a date range across months and an amount range (a Filters popover, applied when it closes; a range replaces the month and shows the Daily view; lists cap at 1,000 rows with a notice); saved filters are deferred. **Trends**: `GET /summary/categories?year&month&months&kind` returns per-category totals per period (MonthStartDay rule); Stats shows the last 6 or 12 periods stacked by category (top 7 plus Other), one category alone with its average. **Credit-card cycles** are dropped for now (the owner doesn't log statements). **Portal SSO, this app's side**: `?login_hint=` triggers `loginRedirect({ prompt: 'none' })` at startup, falling back to the sign-in page; `VITE_PORTAL_URL` adds a Portal link. The portal itself and split app registrations remain. Budgets and Settings use the full page width. Review fixes: a recurring rule starts at most a year back; reconcile takes 2 decimals below 10¹²; `/me` never fails on its housekeeping (logged, retried next load); import undo keeps created accounts and categories that a template or rule uses; after a cache restore, lists refetch once `/me` has run. |
@@ -400,6 +401,21 @@ Base path `/api`. Every endpoint requires `Bearer` JWT with scope `access_as_use
 | GET | `/export?from=&to=&format=csv\|xlsx` | |
 
 **Conventions:** RFC 7807 Problem Details · amounts as strings in JSON (`"1250.00"`) · dates `YYYY-MM-DD` · FluentValidation · OpenAPI → generated TS client (Orval, as in worklog).
+
+### 6.1 MCP connector (Claude)
+
+`/mcp` serves an MCP server (Streamable HTTP, stateless) so Claude on the web, phone, desktop or Claude Code can read
+and log transactions. Design, Entra setup and risks: `docs/MCP-HANDOFF.md`; setup steps: `docs/DEVELOPMENT.md`.
+
+- **Off by default.** `McpServer:Enabled` (with `ResourceUrl`, `Scope`) is read at startup; off registers nothing.
+  On with a missing value stops the API.
+- **Same sign-in and allow-list** as `/api`: Claude signs in at Entra with its own connector registration and sends
+  tokens for `access_as_user`. A 401 names the public `/.well-known/oauth-protected-resource/mcp` document.
+- **Tools** wrap the Core services and speak names, not ids: `list_accounts`, `list_categories`, `find_transactions`
+  (at most 200 rows), `month_summary`, `add_transaction`, `delete_transaction` (to Trash).
+- **Retry-safe add.** `add_transaction` answers `Duplicate` with the existing row when a live transaction has the
+  same date, type, amount, accounts, category and note (time ignored), unless `allowDuplicate` is true.
+- Unknown or archived names fail with the list of valid names.
 
 ---
 

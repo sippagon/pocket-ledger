@@ -41,6 +41,14 @@ public sealed class TestApp : WebApplicationFactory<Program>
         ["Auth:AllowedObjectIds:1"] = OtherAllowedOid,
     };
 
+    /// <summary><see cref="ValidAuth"/> with the MCP connector on (§6.1).</summary>
+    public static Dictionary<string, string?> WithMcp => new(ValidAuth)
+    {
+        ["McpServer:Enabled"] = "true",
+        ["McpServer:ResourceUrl"] = "http://localhost/mcp",
+        ["McpServer:Scope"] = Audience + "/access_as_user",
+    };
+
     /// <summary>The API's own JSON settings, so tests read responses exactly as clients do.</summary>
     public JsonSerializerOptions Json => Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions;
 

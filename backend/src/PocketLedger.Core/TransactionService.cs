@@ -75,6 +75,26 @@ public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clo
             .ToListAsync(ct);
     }
 
+    /// <summary>A live (not trashed) transaction, with the version to update or delete it.</summary>
+    public async Task<TransactionDto> FindAsync(Guid id, CancellationToken ct) =>
+        await Project(db.Transactions.Where(t => t.Id == id)).SingleOrDefaultAsync(ct) ?? throw RuleException.NotFound("Transaction");
+
+    /// <summary>
+    /// Create for callers without a stable Id (MCP, §6.1). Unless <paramref name="allowDuplicate"/>, a live transaction
+    /// with the same date, type, amount, accounts, category and note (time ignored: a retry without one gets a new
+    /// "now") is returned instead, with Duplicate true and nothing saved.
+    /// </summary>
+    public async Task<(SaveTransactionResult Result, bool Duplicate)> CreateUnlessDuplicateAsync(
+        SaveTransactionRequest r, bool allowDuplicate, CancellationToken ct)
+    {
+        var note = CleanNote(r.Note);
+        if (!allowDuplicate && await Project(db.Transactions.Where(t => t.TxnDate == r.Date && t.Type == r.Type && t.Amount == r.Amount
+                && t.AccountId == r.AccountId && t.ToAccountId == r.ToAccountId && t.CategoryId == r.CategoryId && t.Note == note))
+                .FirstOrDefaultAsync(ct) is { } same)
+            return (new SaveTransactionResult(same, []), true);
+        return ((await CreateAsync(r, ct)).Result, false);
+    }
+
     /// <returns>Created is false when the Id already exists: a retry gets back what the first call stored.</returns>
     public async Task<(SaveTransactionResult Result, bool Created)> CreateAsync(SaveTransactionRequest request, CancellationToken ct)
     {
@@ -249,7 +269,7 @@ public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clo
         txn.AccountId = r.AccountId;
         txn.ToAccountId = r.ToAccountId;
         txn.CategoryId = r.CategoryId;
-        txn.Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim();
+        txn.Note = CleanNote(r.Note);
         return source;
     }
 
@@ -294,6 +314,8 @@ public sealed class TransactionService(PocketLedgerDbContext db, LedgerClock clo
     private void ExpectVersion(Transaction txn, byte[]? version) =>
         db.Entry(txn).Property(t => t.RowVersion).OriginalValue =
             version ?? throw RuleException.PreconditionRequired("Send If-Match with the transaction's version.");
+
+    private static string? CleanNote(string? note) => string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 
     private Task<TransactionDto> GetAsync(Guid id, CancellationToken ct) =>
         Project(db.TransactionsIncludingTrash.Where(t => t.Id == id)).SingleAsync(ct);
